@@ -13,22 +13,13 @@ export default function AuthCard({
     <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[#f9f9fd] text-[#1a1c1f]">
       {/* Compact Mobile/Tablet Brand Bar (below lg) */}
       <header className="border-b border-[#e9e7ef] bg-white/95 backdrop-blur lg:hidden">
-        <div className="mx-auto flex h-16 max-w-lg items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-lg items-center justify-center px-4 sm:px-6">
           <Link to="/" className="inline-flex items-center">
             <img
               src="/images/cookconnect-logo.png"
               alt="CookConnect"
               className="h-8 w-auto object-contain sm:h-9"
             />
-          </Link>
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#464555] transition-colors hover:bg-[#f3f3f7] hover:text-brand-600"
-          >
-            <span className="material-icons text-[16px]" aria-hidden="true">
-              arrow_back
-            </span>
-            <span>Home</span>
           </Link>
         </div>
       </header>
