@@ -120,7 +120,11 @@ export default function Navbar() {
                 type="button"
                 onClick={() => setAccountOpen((prev) => !prev)}
                 aria-expanded={accountOpen}
-                className="flex cursor-pointer items-center gap-2.5 rounded-full border border-[#e9e7ef] bg-white py-1.5 pr-3 pl-2 transition-colors hover:border-[#c7c4d8]"
+                className={`relative flex cursor-pointer items-center gap-2.5 rounded-full border bg-white py-1.5 pr-3 pl-2 transition-colors ${
+                  pathname.startsWith("/profile")
+                    ? "border-brand-600 ring-1 ring-brand-200"
+                    : "border-[#e9e7ef] hover:border-[#c7c4d8]"
+                }`}
               >
                 <span className="flex size-8 items-center justify-center rounded-full bg-brand-600 font-display text-[15px] font-semibold text-white">
                   {initial}
@@ -138,6 +142,19 @@ export default function Navbar() {
 
               {accountOpen && (
                 <div className="absolute right-0 mt-2 w-48 rounded-xl border border-[#e9e7ef] bg-white p-1.5 shadow-lg">
+                  <Link
+                    to="/profile"
+                    onClick={() => setAccountOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#1a1c1f] transition-colors hover:bg-[#f3f3f7] hover:text-brand-600"
+                  >
+                    <span
+                      className="material-icons text-[18px]"
+                      aria-hidden="true"
+                    >
+                      person
+                    </span>
+                    My Profile
+                  </Link>
                   <Link
                     to="/dashboard"
                     onClick={() => setAccountOpen(false)}
@@ -255,6 +272,14 @@ export default function Navbar() {
                       {displayName}
                     </span>
                   </p>
+                  <Button
+                    as={Link}
+                    to="/profile"
+                    variant="outline"
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    My Profile
+                  </Button>
                   <Button
                     as={Link}
                     to="/dashboard"
