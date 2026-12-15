@@ -9,6 +9,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 import Recipes from "./pages/Recipes";
+import ShareRecipe from "./pages/ShareRecipe";
 import RecipeDetail from "./pages/RecipeDetail";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminUsers from "./pages/AdminUsers";
@@ -40,6 +41,7 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/recipes" element={<Recipes />} />
+          <Route path="/recipes/new" element={<ShareRecipe />} />
           <Route path="/recipes/:id" element={<RecipeDetail />} />
         </Route>
 
