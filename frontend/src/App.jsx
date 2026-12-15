@@ -11,6 +11,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import AdminUsers from "./pages/AdminUsers";
 import AdminRecipes from "./pages/AdminRecipes";
 import AdminCommunity from "./pages/AdminCommunity";
+import AdminModeration from "./pages/AdminModeration";
 import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
 import NotFound from "./pages/NotFound";
@@ -48,6 +49,7 @@ export default function App() {
             <Route path="/admin/users" element={<AdminUsers />} />
             <Route path="/admin/recipes" element={<AdminRecipes />} />
             <Route path="/admin/community" element={<AdminCommunity />} />
+            <Route path="/admin/moderation" element={<AdminModeration />} />
           </Route>
         </Route>
       </Route>
