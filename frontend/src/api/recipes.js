@@ -8,6 +8,10 @@ export function getRecipes({ search = "", category = "" } = {}) {
   return api(`/recipes${query}`);
 }
 
+export function getRecipeById(id) {
+  return api(`/recipes/${id}`);
+}
+
 export function createRecipe(data) {
   return api("/recipes", { method: "POST", body: data });
 }

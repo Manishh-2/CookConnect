@@ -13,7 +13,7 @@ const router = Router();
 router.get("/", getRecipes);
 router.get("/:id", getRecipeById);
 
-router.post("/", requireRole("admin"), createRecipe);
+router.post("/", createRecipe);
 router.put("/:id", requireRole("admin"), updateRecipe);
 router.delete("/:id", requireRole("admin"), deleteRecipe);
 

@@ -1,18 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import Alert from "../components/ui/Alert";
-import Button from "../components/ui/Button";
-import Input from "../components/ui/Input";
 import RecipeCard from "../components/recipes/RecipeCard";
 import RecipeForm from "../components/recipes/RecipeForm";
 import { useDebounce } from "../hooks/useDebounce";
 import { useAuth } from "../hooks/useAuth";
 import { RECIPE_CATEGORIES } from "../utils/validators";
-import {
-  createRecipe,
-  deleteRecipe,
-  getRecipes,
-  updateRecipe,
-} from "../api/recipes";
+import { deleteRecipe, getRecipes, updateRecipe } from "../api/recipes";
+
+const PAGE_SIZE = 6;
+
+function parseMinutes(cookTime = "") {
+  const match = String(cookTime).match(/\d+/);
+  return match ? Number(match[0]) : null;
+}
 
 export default function Recipes() {
   const { isAdmin } = useAuth();
@@ -22,15 +23,17 @@ export default function Recipes() {
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
+  const [timeFilter, setTimeFilter] = useState("any");
+  const [page, setPage] = useState(1);
   const [editing, setEditing] = useState(null);
-  const debouncedSearch = useDebounce(search);
+  const debouncedSearch = useDebounce(search, 250);
 
   useEffect(() => {
     let ignore = false;
     getRecipes({ search: debouncedSearch.trim(), category })
       .then((data) => {
         if (ignore) return;
-        setRecipes(data);
+        setRecipes(Array.isArray(data) ? data : []);
         setError("");
       })
       .catch((err) => {
@@ -45,24 +48,36 @@ export default function Recipes() {
     };
   }, [debouncedSearch, category]);
 
-  function openForm(recipe = {}) {
+  const filteredRecipes = useMemo(() => {
+    return recipes.filter((recipe) => {
+      if (timeFilter === "any") return true;
+      const mins = parseMinutes(recipe.cook_time);
+      if (mins === null) return true;
+      if (timeFilter === "under15") return mins <= 15;
+      if (timeFilter === "under30") return mins <= 30;
+      if (timeFilter === "over30") return mins > 30;
+      return true;
+    });
+  }, [recipes, timeFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRecipes.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedRecipes = filteredRecipes.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
+  );
+
+  function openEditForm(recipe) {
     setNotice("");
     setError("");
     setEditing(recipe);
-  }
-
-  async function handleCreate(data) {
-    const created = await createRecipe(data);
-    setRecipes((prev) => [...prev, created]);
-    setEditing(null);
-    setNotice("Recipe added");
   }
 
   async function handleUpdate(data) {
     const updated = await updateRecipe(editing.id, data);
     setRecipes((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
     setEditing(null);
-    setNotice("Recipe updated");
+    setNotice(`Updated "${updated.title}"`);
   }
 
   async function handleDelete(recipe) {
@@ -71,134 +86,190 @@ export default function Recipes() {
     try {
       await deleteRecipe(recipe.id);
       setRecipes((prev) => prev.filter((r) => r.id !== recipe.id));
-      setNotice("Recipe deleted");
+      setNotice(`Deleted "${recipe.title}"`);
     } catch (err) {
       setError(err.message);
     }
   }
 
-  const isEditingExisting = Boolean(editing && editing.id);
-
   return (
     <div className="mx-auto my-6 w-full max-w-[1280px] px-4 sm:px-6 lg:px-0">
-      <div className="flex flex-col gap-6 rounded-2xl bg-white px-5 py-8 sm:px-10 sm:py-12">
-        {/* Header */}
-        <div className="flex flex-col gap-4 border-b border-[#ededf1] pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#c7c4d8] bg-[#f3f3f7] px-3 py-0.5">
-              <span className="text-xs font-medium text-brand-800">
-                Community Cookbook
-              </span>
+      <div className="flex flex-col gap-8 rounded-2xl bg-white p-5 sm:p-8 lg:gap-10">
+        {/* Page Heading */}
+        <section className="flex flex-col gap-1.5">
+          <h1 className="font-display text-3xl font-bold text-[#1a1c1f] sm:text-4xl">
+            Explore Recipes
+          </h1>
+          <p className="text-base text-[#464555] sm:text-lg">
+            Discover and cook recipes shared by fellow student home cooks.
+          </p>
+        </section>
+
+        {/* Search, Category, Time & Share Recipe Bar */}
+        <section className="rounded-xl border border-[#c7c4d8] bg-white p-4 sm:p-5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="relative flex-1 lg:max-w-[576px]">
               <span
-                className="size-2 rounded-full bg-brand-600"
+                className="material-icons pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[18px] text-[#777587]"
                 aria-hidden="true"
+              >
+                search
+              </span>
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search by recipe title or ingredients..."
+                className="h-11 w-full rounded-lg border border-[#c7c4d8] bg-white pr-4 pl-10 text-base text-[#1a1c1f] outline-none placeholder:text-[#8c8d8f] focus:border-brand-600 focus:ring-2 focus:ring-brand-100 sm:text-sm"
               />
             </div>
-            <h1 className="mt-2 font-display text-2xl font-bold text-[#1a1c1f] sm:text-3xl">
-              Explore Recipes
-            </h1>
-            <p className="mt-1 text-sm text-[#464555]">
-              {recipes.length} {recipes.length === 1 ? "recipe" : "recipes"}{" "}
-              shown
-            </p>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <select
+                aria-label="Filter by category"
+                value={category}
+                onChange={(e) => {
+                  setCategory(e.target.value);
+                  setPage(1);
+                }}
+                className="h-11 min-w-[142px] flex-1 rounded-lg border border-[#c7c4d8] bg-white px-3.5 text-sm font-medium text-[#1a1c1f] outline-none focus:border-brand-600 sm:flex-none"
+              >
+                <option value="">All Categories</option>
+                {RECIPE_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by cooking time"
+                value={timeFilter}
+                onChange={(e) => {
+                  setTimeFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="h-11 min-w-[140px] flex-1 rounded-lg border border-[#c7c4d8] bg-white px-3.5 text-sm font-medium text-[#1a1c1f] outline-none focus:border-brand-600 sm:flex-none"
+              >
+                <option value="any">Any Time</option>
+                <option value="under15">15 mins or less</option>
+                <option value="under30">30 mins or less</option>
+                <option value="over30">Over 30 mins</option>
+              </select>
+
+              <Link
+                to="/recipes/new"
+                className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-brand-600 px-5 text-sm font-medium text-white transition-colors hover:bg-brand-700 sm:w-auto"
+              >
+                + Share Recipe
+              </Link>
+            </div>
           </div>
+        </section>
 
-          {isAdmin && (
-            <Button
-              className="w-full sm:w-auto"
-              onClick={() => openForm()}
-            >
-              <span className="material-icons text-[18px]" aria-hidden="true">
-                add
-              </span>
-              Add Recipe
-            </Button>
-          )}
-        </div>
-
-        {/* Alerts & Admin Form */}
         <Alert type="success">{notice}</Alert>
         <Alert>{error}</Alert>
 
+        {/* Admin Quick Edit Form */}
         {isAdmin && editing && (
           <RecipeForm
-            key={editing.id ?? "new"}
-            initial={isEditingExisting ? editing : null}
-            title={isEditingExisting ? "Edit recipe" : "Add a new recipe"}
-            submitLabel={isEditingExisting ? "Save changes" : "Add recipe"}
-            onSubmit={isEditingExisting ? handleUpdate : handleCreate}
+            key={editing.id}
+            initial={editing}
+            title={`Edit Recipe — ${editing.title}`}
+            submitLabel="Save changes"
+            onSubmit={handleUpdate}
             onCancel={() => setEditing(null)}
           />
         )}
 
-        {/* Search & Category Filters */}
-        <div className="flex flex-col gap-4">
-          <Input
-            id="recipe-search"
-            type="search"
-            label="Search recipes"
-            placeholder="Search by title or description..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setCategory("")}
-              className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                category === ""
-                  ? "border-brand-600 bg-brand-600 text-white"
-                  : "border-[#c7c4d8] bg-white text-[#464555] hover:border-brand-600 hover:text-brand-600"
-              }`}
-            >
-              All
-            </button>
-            {RECIPE_CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategory(cat)}
-                className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                  category === cat
-                    ? "border-brand-600 bg-brand-600 text-white"
-                    : "border-[#c7c4d8] bg-white text-[#464555] hover:border-brand-600 hover:text-brand-600"
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Recipe Grid */}
-        <div className="pt-2">
+        {/* 3-Column Recipe Grid */}
+        <section>
           {loading && (
             <p className="text-sm text-[#464555]">Loading recipes...</p>
           )}
-          {!loading && recipes.length === 0 && (
+          {!loading && paginatedRecipes.length === 0 && (
             <div className="rounded-xl border border-[#c7c4d8] bg-[#f3f3f7] p-8 text-center">
               <p className="font-display text-base font-semibold text-[#1a1c1f]">
                 No recipes found
               </p>
               <p className="mt-1 text-sm text-[#464555]">
-                Try a different search term or clear your category filter.
+                Try another search term, clear your filters, or share the first
+                recipe in this category.
               </p>
             </div>
           )}
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {recipes.map((recipe) => (
+            {paginatedRecipes.map((recipe) => (
               <RecipeCard
                 key={recipe.id}
                 recipe={recipe}
                 canManage={isAdmin}
-                onEdit={openForm}
+                onEdit={openEditForm}
                 onDelete={handleDelete}
               />
             ))}
           </div>
-        </div>
+        </section>
+
+        {/* Pagination */}
+        <nav
+          aria-label="Recipes pagination"
+          className="flex flex-col items-center justify-between gap-4 border-t border-[#c7c4d8] pt-6 sm:flex-row"
+        >
+          <p className="text-sm text-[#464555]">
+            Page <strong className="font-medium text-[#1a1c1f]">{safePage}</strong>{" "}
+            of <strong className="font-medium text-[#1a1c1f]">{totalPages}</strong>
+          </p>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-lg border border-[#e3e1eb] bg-white px-3.5 text-sm font-medium text-[#464555] transition-colors hover:bg-[#f3f3f7] disabled:cursor-not-allowed disabled:text-[#a2a2aa]"
+            >
+              <span className="material-icons text-[16px]" aria-hidden="true">
+                chevron_left
+              </span>
+              <span>Previous</span>
+            </button>
+
+            <div className="flex items-center gap-1">
+              {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
+                (num) => (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => setPage(num)}
+                    className={`flex size-10 cursor-pointer items-center justify-center rounded-lg text-sm font-medium transition-colors ${
+                      num === safePage
+                        ? "bg-brand-600 text-white"
+                        : "text-[#1a1c1f] hover:bg-[#f3f3f7]"
+                    }`}
+                  >
+                    {num}
+                  </button>
+                ),
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-lg border border-[#c7c4d8] bg-white px-3.5 text-sm font-medium text-brand-700 transition-colors hover:bg-brand-50 disabled:cursor-not-allowed disabled:border-[#e3e1eb] disabled:text-[#a2a2aa]"
+            >
+              <span>Next</span>
+              <span className="material-icons text-[16px]" aria-hidden="true">
+                chevron_right
+              </span>
+            </button>
+          </div>
+        </nav>
       </div>
     </div>
   );
