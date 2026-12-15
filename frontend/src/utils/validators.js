@@ -36,3 +36,30 @@ export function validateRegister({ name, email, password, confirmPassword }) {
   }
   return errors;
 }
+
+export const RECIPE_CATEGORIES = [
+  "Breakfast",
+  "Lunch",
+  "Dinner",
+  "Snacks",
+  "Desserts",
+];
+
+export function validateRecipe({ title, category, cookTime, description }) {
+  const errors = {};
+  if (!title.trim() || title.trim().length < 2) {
+    errors.title = "Title must be at least 2 characters";
+  } else if (title.trim().length > 120) {
+    errors.title = "Title must be at most 120 characters";
+  }
+  if (!RECIPE_CATEGORIES.includes(category)) {
+    errors.category = "Choose a valid category";
+  }
+  if (!cookTime.trim() || cookTime.trim().length < 2) {
+    errors.cookTime = "Cook time is required (e.g. 20 mins)";
+  }
+  if (!description.trim() || description.trim().length < 5) {
+    errors.description = "Description must be at least 5 characters";
+  }
+  return errors;
+}
