@@ -17,10 +17,14 @@ export const cookieOptions = {
 };
 
 export function getCookieOptions(keepLoggedIn = false) {
-  return {
-    ...baseOptions,
-    maxAge: keepLoggedIn ? THIRTY_DAYS_MS : ONE_DAY_MS,
-  };
+  if (keepLoggedIn) {
+    return {
+      ...baseOptions,
+      maxAge: THIRTY_DAYS_MS,
+    };
+  }
+  // Omit maxAge when unchecked so the browser treats it as a session cookie
+  return { ...baseOptions };
 }
 
 export const clearCookieOptions = baseOptions;
