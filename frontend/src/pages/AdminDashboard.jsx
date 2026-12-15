@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import Alert from "../../components/ui/Alert";
-import { useAuth } from "../../hooks/useAuth";
-import { getAllUsers } from "../../api/admin";
-import { deleteRecipe, getRecipes } from "../../api/recipes";
+import Alert from "../components/ui/Alert";
+import { useAuth } from "../hooks/useAuth";
+import { getAllUsers } from "../api/admin";
+import { deleteRecipe, getRecipes } from "../api/recipes";
 
 const INITIAL_COMMUNITY_ACTIVITY = [
   {
@@ -407,7 +407,9 @@ export default function AdminDashboard() {
                   </h2>
                   <span className="inline-flex w-fit rounded bg-[#ffdad6] px-2 py-0.5 text-xs font-medium text-[#93000a]">
                     {moderationItems.length}{" "}
-                    {moderationItems.length === 1 ? "item requires" : "items require"}{" "}
+                    {moderationItems.length === 1
+                      ? "item requires"
+                      : "items require"}{" "}
                     review
                   </span>
                 </div>

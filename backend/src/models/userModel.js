@@ -39,6 +39,14 @@ export async function findAllUsers() {
   return result.rows;
 }
 
+export async function deleteUserById(id) {
+  const result = await pool.query(
+    `DELETE FROM users WHERE id = $1 RETURNING ${PUBLIC_COLUMNS}`,
+    [id],
+  );
+  return result.rows[0];
+}
+
 export async function upsertAdmin(fullName, email, passwordHash) {
   await pool.query(
     `INSERT INTO users (full_name, email, password_hash, role)
