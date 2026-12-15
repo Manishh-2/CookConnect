@@ -1,0 +1,116 @@
+import { AppError } from "../utils/AppError.js";
+import { validateRecipe } from "../utils/validator.js";
+import * as Recipe from "../models/recipeModel.js";
+
+const DEFAULT_CATEGORY_IMAGES = {
+  Breakfast: "/images/recipe-acai.png",
+  Lunch: "/images/recipe-chickpea.png",
+  Dinner: "/images/recipe-pasta.png",
+  Snacks: "/images/hero-cooking.png",
+  Desserts: "/images/recipe-lava-pots.png",
+};
+
+function parseId(value) {
+  const id = Number(value);
+  if (!Number.isInteger(id) || id < 1) {
+    throw new AppError("Invalid recipe id", 400);
+  }
+  return id;
+}
+
+function getImageUrl(body, category) {
+  const raw = (body?.imageUrl ?? body?.image_url ?? "").trim();
+  return raw || DEFAULT_CATEGORY_IMAGES[category] || "/images/recipe-pasta.png";
+}
+
+export async function getRecipes(req, res) {
+  const { category, search } = req.query;
+  const recipes = await Recipe.findAll({ category, search });
+  res.json(recipes);
+}
+
+export async function getRecipeById(req, res) {
+  const recipe = await Recipe.findById(parseId(req.params.id));
+  if (!recipe) {
+    throw new AppError("Recipe not found", 404);
+  }
+  res.json(recipe);
+}
+
+export async function createRecipe(req, res) {
+  const error = validateRecipe(req.body);
+  if (error) {
+    throw new AppError(error, 400);
+  }
+
+  const title = req.body.title.trim();
+  const category = req.body.category.trim();
+  const cookTime = (req.body.cookTime ?? req.body.cook_time).trim();
+  const description = req.body.description.trim();
+  const authorName = req.user?.full_name || "CookConnect Chef";
+  const imageUrl = getImageUrl(req.body, category);
+
+  try {
+    const recipe = await Recipe.create({
+      title,
+      category,
+      cookTime,
+      description,
+      authorName,
+      imageUrl,
+    });
+    res.status(201).json(recipe);
+  } catch (err) {
+    if (err.code === "23505") {
+      throw new AppError(
+        "A recipe with this title and category already exists",
+        409,
+      );
+    }
+    throw err;
+  }
+}
+
+export async function updateRecipe(req, res) {
+  const id = parseId(req.params.id);
+  const error = validateRecipe(req.body);
+  if (error) {
+    throw new AppError(error, 400);
+  }
+
+  const title = req.body.title.trim();
+  const category = req.body.category.trim();
+  const cookTime = (req.body.cookTime ?? req.body.cook_time).trim();
+  const description = req.body.description.trim();
+  const imageUrl = getImageUrl(req.body, category);
+
+  try {
+    const recipe = await Recipe.update(id, {
+      title,
+      category,
+      cookTime,
+      description,
+      imageUrl,
+    });
+    if (!recipe) {
+      throw new AppError("Recipe not found", 404);
+    }
+    res.json(recipe);
+  } catch (err) {
+    if (err.code === "23505") {
+      throw new AppError(
+        "A recipe with this title and category already exists",
+        409,
+      );
+    }
+    throw err;
+  }
+}
+
+export async function deleteRecipe(req, res) {
+  const recipe = await Recipe.remove(parseId(req.params.id));
+  if (!recipe) {
+    throw new AppError("Recipe not found", 404);
+  }
+  res.json({ message: "Recipe deleted", recipe });
+}

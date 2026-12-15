@@ -101,3 +101,47 @@ export function validateChangePassword(body) {
   }
   return null;
 }
+
+export const RECIPE_CATEGORIES = [
+  "Breakfast",
+  "Lunch",
+  "Dinner",
+  "Snacks",
+  "Desserts",
+];
+
+export function validateRecipe(body) {
+  const title = body?.title;
+  const category = body?.category;
+  const cookTime = body?.cookTime ?? body?.cook_time;
+  const description = body?.description;
+  const imageUrl = body?.imageUrl ?? body?.image_url;
+
+  if (
+    typeof title !== "string" ||
+    typeof category !== "string" ||
+    typeof cookTime !== "string" ||
+    typeof description !== "string"
+  ) {
+    return "Title, category, cook time, and description must be text";
+  }
+  if (title.trim().length < 2) {
+    return "Title must be at least 2 characters";
+  }
+  if (title.trim().length > 120) {
+    return "Title must be at most 120 characters";
+  }
+  if (!RECIPE_CATEGORIES.includes(category.trim())) {
+    return `Category must be one of: ${RECIPE_CATEGORIES.join(", ")}`;
+  }
+  if (cookTime.trim().length < 2 || cookTime.trim().length > 40) {
+    return "Cook time must be between 2 and 40 characters";
+  }
+  if (description.trim().length < 5) {
+    return "Description must be at least 5 characters";
+  }
+  if (imageUrl !== undefined && typeof imageUrl !== "string") {
+    return "Image URL must be text";
+  }
+  return null;
+}
