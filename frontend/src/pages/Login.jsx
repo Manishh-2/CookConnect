@@ -72,6 +72,11 @@ export default function Login() {
         {location.state?.registered && (
           <Alert type="success">Account created. You can log in now.</Alert>
         )}
+        {location.state?.passwordReset && (
+          <Alert type="success">
+            Password reset successfully. Log in with your new password.
+          </Alert>
+        )}
         <Alert>{serverError}</Alert>
 
         <Input
@@ -91,13 +96,12 @@ export default function Login() {
           name="password"
           label="Password"
           labelRight={
-            <a
-              href="#forgot-password"
-              onClick={(e) => e.preventDefault()}
+            <Link
+              to="/forgot-password"
               className="text-xs font-medium text-brand-600 transition-colors hover:text-brand-700"
             >
               Forgot password?
-            </a>
+            </Link>
           }
           placeholder="Enter your password"
           autoComplete="current-password"
