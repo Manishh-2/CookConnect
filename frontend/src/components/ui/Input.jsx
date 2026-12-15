@@ -20,7 +20,7 @@ export default function Input({
         <input
           id={id}
           aria-invalid={error ? "true" : "false"}
-          className={`h-11 w-full rounded-lg border bg-white px-3.5 text-sm text-[#1a1c1f] outline-none transition-colors placeholder:text-[#8c8d8f] focus:border-brand-600 focus:ring-2 focus:ring-brand-100 ${
+          className={`h-11 w-full rounded-lg border bg-white px-3.5 text-base text-[#1a1c1f] outline-none transition-colors placeholder:text-[#8c8d8f] focus:border-brand-600 focus:ring-2 focus:ring-brand-100 sm:text-sm ${
             rightElement ? "pr-11" : ""
           } ${error ? "border-red-500" : "border-[#c7c4d8]"} ${className}`}
           {...props}

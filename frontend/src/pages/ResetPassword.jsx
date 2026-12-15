@@ -95,7 +95,7 @@ export default function ResetPassword() {
           id="new-password"
           name="newPassword"
           label="New Password"
-          placeholder="Create a strong password (min. 8 characters)"
+          placeholder="Min. 8 characters"
           hint="At least 8 characters with a number or symbol"
           autoComplete="new-password"
           value={form.newPassword}
