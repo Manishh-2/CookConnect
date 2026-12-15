@@ -1,6 +1,7 @@
 import { useEffect } from "react";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import Layout from "./components/layout/Layout";
+import AdminLayout from "./components/admin/AdminLayout";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -22,6 +23,7 @@ export default function App() {
 
   return (
     <Routes>
+      {/* Regular Public & User Layout */}
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
         <Route path="/terms" element={<Terms />} />
@@ -30,14 +32,25 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/recipes" element={<Recipes />} />
-          <Route element={<RoleRoute roles={["admin"]} />}>
-            <Route path="/admin/users" element={<AdminUsers />} />
-          </Route>
         </Route>
 
         <Route path="*" element={<NotFound />} />
       </Route>
 
+      {/* Dedicated Admin Portal Layout */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<RoleRoute roles={["admin"]} />}>
+          <Route element={<AdminLayout />}>
+            <Route
+              path="/admin"
+              element={<Navigate to="/admin/users" replace />}
+            />
+            <Route path="/admin/users" element={<AdminUsers />} />
+          </Route>
+        </Route>
+      </Route>
+
+      {/* Standalone Auth Split-Screen Routes */}
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />

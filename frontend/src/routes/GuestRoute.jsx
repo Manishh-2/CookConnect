@@ -14,7 +14,8 @@ export default function GuestRoute() {
   }
 
   if (user) {
-    const destination = location.state?.from?.pathname || "/dashboard";
+    const defaultPath = user.role === "admin" ? "/admin" : "/dashboard";
+    const destination = location.state?.from?.pathname || defaultPath;
     return <Navigate to={destination} replace />;
   }
 

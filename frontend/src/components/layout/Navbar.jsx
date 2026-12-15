@@ -87,15 +87,15 @@ export default function Navbar() {
 
           {isAdmin && (
             <Link
-              to="/admin/users"
+              to="/admin"
               className={`relative py-1 text-base transition-colors ${
-                pathname === "/admin/users"
+                pathname.startsWith("/admin")
                   ? "font-semibold text-brand-600"
                   : "font-medium text-[#464555] hover:text-brand-600"
               }`}
             >
-              Users
-              {pathname === "/admin/users" && (
+              Admin Portal
+              {pathname.startsWith("/admin") && (
                 <span className="absolute right-0 -bottom-1 left-0 h-[2px] rounded-full bg-brand-600" />
               )}
             </Link>
@@ -166,7 +166,7 @@ export default function Navbar() {
                   </Link>
                   {isAdmin && (
                     <Link
-                      to="/admin/users"
+                      to="/admin"
                       onClick={() => setAccountOpen(false)}
                       className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#1a1c1f] transition-colors hover:bg-[#f3f3f7] hover:text-brand-600"
                     >
@@ -176,7 +176,7 @@ export default function Navbar() {
                       >
                         admin_panel_settings
                       </span>
-                      Admin Users
+                      Admin Portal
                     </Link>
                   )}
                   <button
@@ -274,11 +274,11 @@ export default function Navbar() {
                   {isAdmin && (
                     <Button
                       as={Link}
-                      to="/admin/users"
+                      to="/admin"
                       variant="outline"
                       onClick={() => setMobileOpen(false)}
                     >
-                      Admin Users
+                      Admin Portal
                     </Button>
                   )}
                   <Button onClick={handleLogout}>Log Out</Button>
