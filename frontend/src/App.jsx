@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 import Layout from "./components/layout/Layout";
 import AdminLayout from "./components/admin/AdminLayout";
 import Home from "./pages/Home";
@@ -7,6 +7,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import Recipes from "./pages/Recipes";
+import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminUsers from "./pages/AdminUsers";
 import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
@@ -41,10 +42,7 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<RoleRoute roles={["admin"]} />}>
           <Route element={<AdminLayout />}>
-            <Route
-              path="/admin"
-              element={<Navigate to="/admin/users" replace />}
-            />
+            <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/admin/users" element={<AdminUsers />} />
           </Route>
         </Route>
