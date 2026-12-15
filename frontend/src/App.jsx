@@ -5,11 +5,14 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
+import Recipes from "./pages/Recipes";
+import AdminUsers from "./pages/AdminUsers";
 import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
 import NotFound from "./pages/NotFound";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import GuestRoute from "./routes/GuestRoute";
+import RoleRoute from "./routes/RoleRoute";
 import { api } from "./api/client";
 
 export default function App() {
@@ -26,6 +29,10 @@ export default function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/recipes" element={<Recipes />} />
+          <Route element={<RoleRoute roles={["admin"]} />}>
+            <Route path="/admin/users" element={<AdminUsers />} />
+          </Route>
         </Route>
 
         <Route path="*" element={<NotFound />} />

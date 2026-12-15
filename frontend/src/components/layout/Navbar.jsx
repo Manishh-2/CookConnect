@@ -5,7 +5,7 @@ import { useAuth } from "../../hooks/useAuth";
 
 const navLinks = [
   { label: "Home", to: "/", isRoute: true },
-  { label: "Recipes", to: "/#recipes", isRoute: false },
+  { label: "Recipes", to: "/recipes", isRoute: true },
   { label: "Community", to: "/#community", isRoute: false },
 ];
 
@@ -15,7 +15,7 @@ export default function Navbar() {
   const menuRef = useRef(null);
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, isAdmin, logout } = useAuth();
 
   useEffect(() => {
     function handleOutsideClick(event) {
@@ -84,15 +84,32 @@ export default function Navbar() {
               </a>
             );
           })}
-          <a
-            href="/#recipes"
+
+          {isAdmin && (
+            <Link
+              to="/admin/users"
+              className={`relative py-1 text-base transition-colors ${
+                pathname === "/admin/users"
+                  ? "font-semibold text-brand-600"
+                  : "font-medium text-[#464555] hover:text-brand-600"
+              }`}
+            >
+              Users
+              {pathname === "/admin/users" && (
+                <span className="absolute right-0 -bottom-1 left-0 h-[2px] rounded-full bg-brand-600" />
+              )}
+            </Link>
+          )}
+
+          <Link
+            to="/recipes"
             className="flex items-center gap-1.5 py-1 text-base font-medium text-[#464555] transition-colors hover:text-brand-600"
           >
             <span className="material-icons text-[18px]" aria-hidden="true">
               search
             </span>
             <span>Search</span>
-          </a>
+          </Link>
         </nav>
 
         {/* Right Account Area */}
@@ -134,6 +151,34 @@ export default function Navbar() {
                     </span>
                     Dashboard
                   </Link>
+                  <Link
+                    to="/recipes"
+                    onClick={() => setAccountOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#1a1c1f] transition-colors hover:bg-[#f3f3f7] hover:text-brand-600"
+                  >
+                    <span
+                      className="material-icons text-[18px]"
+                      aria-hidden="true"
+                    >
+                      restaurant_menu
+                    </span>
+                    Recipes
+                  </Link>
+                  {isAdmin && (
+                    <Link
+                      to="/admin/users"
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#1a1c1f] transition-colors hover:bg-[#f3f3f7] hover:text-brand-600"
+                    >
+                      <span
+                        className="material-icons text-[18px]"
+                        aria-hidden="true"
+                      >
+                        admin_panel_settings
+                      </span>
+                      Admin Users
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={handleLogout}
@@ -218,6 +263,24 @@ export default function Navbar() {
                   >
                     Dashboard
                   </Button>
+                  <Button
+                    as={Link}
+                    to="/recipes"
+                    variant="outline"
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    Recipes
+                  </Button>
+                  {isAdmin && (
+                    <Button
+                      as={Link}
+                      to="/admin/users"
+                      variant="outline"
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      Admin Users
+                    </Button>
+                  )}
                   <Button onClick={handleLogout}>Log Out</Button>
                 </>
               ) : (

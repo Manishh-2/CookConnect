@@ -7,7 +7,7 @@ import { useAuth } from "../hooks/useAuth";
 import { api } from "../api/client";
 
 export default function Dashboard() {
-  const { user, logout } = useAuth();
+  const { user, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
   const [profile, setProfile] = useState(user);
   const [loading, setLoading] = useState(true);
@@ -64,9 +64,14 @@ export default function Dashboard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Button as={Link} to="/" variant="outline">
-              Explore Home
+            <Button as={Link} to="/recipes">
+              Explore Recipes
             </Button>
+            {isAdmin && (
+              <Button as={Link} to="/admin/users" variant="outline">
+                Admin Users
+              </Button>
+            )}
             <Button variant="ghost" onClick={handleLogout}>
               <span className="material-icons text-[18px]" aria-hidden="true">
                 logout
