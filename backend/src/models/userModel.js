@@ -32,6 +32,23 @@ export async function findById(id) {
   return result.rows[0];
 }
 
+export async function findAllUsers() {
+  const result = await pool.query(
+    `SELECT ${PUBLIC_COLUMNS} FROM users ORDER BY id`,
+  );
+  return result.rows;
+}
+
+export async function upsertAdmin(fullName, email, passwordHash) {
+  await pool.query(
+    `INSERT INTO users (full_name, email, password_hash, role)
+     VALUES ($1, $2, $3, 'admin')
+     ON CONFLICT (email) DO UPDATE
+     SET role = 'admin', password_hash = EXCLUDED.password_hash, updated_at = NOW()`,
+    [fullName, email, passwordHash],
+  );
+}
+
 export async function createUser(fullName, email, passwordHash) {
   const result = await pool.query(
     `INSERT INTO users (full_name, email, password_hash)
