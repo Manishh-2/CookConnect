@@ -65,6 +65,30 @@ export function validateResetPassword({ token, newPassword, confirmPassword }) {
   return errors;
 }
 
+export function validateChangePassword({
+  currentPassword,
+  newPassword,
+  confirmPassword,
+}) {
+  const errors = {};
+  if (!currentPassword) {
+    errors.currentPassword = "Current password is required";
+  }
+  if (newPassword.length < 8) {
+    errors.newPassword = "Password must be at least 8 characters";
+  } else if (newPassword.length > 72) {
+    errors.newPassword = "Password must be at most 72 characters";
+  } else if (!NUMBER_OR_SYMBOL_REGEX.test(newPassword)) {
+    errors.newPassword = "Password must include at least one number or symbol";
+  } else if (currentPassword && currentPassword === newPassword) {
+    errors.newPassword = "New password must be different from current password";
+  }
+  if (confirmPassword !== newPassword) {
+    errors.confirmPassword = "Passwords do not match";
+  }
+  return errors;
+}
+
 export const RECIPE_CATEGORIES = [
   "Breakfast",
   "Lunch",

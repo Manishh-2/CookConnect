@@ -375,9 +375,17 @@ export default function Profile() {
             <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
               {/* Avatar with verification badge */}
               <div className="relative shrink-0">
-                <div className="flex size-24 items-center justify-center rounded-full bg-[#4a3fe5] font-display text-[30px] font-bold text-white">
-                  {initial}
-                </div>
+                {savedProfile.avatarUrl ? (
+                  <img
+                    src={savedProfile.avatarUrl}
+                    alt={displayName}
+                    className="size-24 rounded-full border border-[#e3e1eb] object-cover"
+                  />
+                ) : (
+                  <div className="flex size-24 items-center justify-center rounded-full bg-[#4a3fe5] font-display text-[30px] font-bold text-white">
+                    {initial}
+                  </div>
+                )}
                 <span
                   className="absolute top-2.5 -right-0.5 flex size-8 items-center justify-center rounded-full bg-white p-1 shadow-xs"
                   title={isAdmin ? "Platform Administrator" : "Verified Student"}

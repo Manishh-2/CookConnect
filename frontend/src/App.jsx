@@ -13,6 +13,7 @@ import ShareRecipe from "./pages/ShareRecipe";
 import RecipeDetail from "./pages/RecipeDetail";
 import Community from "./pages/Community";
 import Profile from "./pages/Profile";
+import EditProfile from "./pages/EditProfile";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminUsers from "./pages/AdminUsers";
 import AdminRecipes from "./pages/AdminRecipes";
@@ -47,6 +48,7 @@ export default function App() {
           <Route path="/recipes/:id" element={<RecipeDetail />} />
           <Route path="/community" element={<Community />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/profile/edit" element={<EditProfile />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

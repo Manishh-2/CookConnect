@@ -23,3 +23,7 @@ export function forgotPassword(email) {
 export function resetPassword(payload) {
   return api("/auth/reset-password", { method: "POST", body: payload });
 }
+
+export function changePassword(payload) {
+  return api("/auth/change-password", { method: "PATCH", body: payload });
+}
