@@ -37,6 +37,34 @@ export function validateRegister({ name, email, password, confirmPassword }) {
   return errors;
 }
 
+export function validateForgotPassword({ email }) {
+  const errors = {};
+  if (!email.trim()) {
+    errors.email = "Email is required";
+  } else if (!EMAIL_REGEX.test(email.trim())) {
+    errors.email = "Enter a valid email address";
+  }
+  return errors;
+}
+
+export function validateResetPassword({ token, newPassword, confirmPassword }) {
+  const errors = {};
+  if (!token.trim()) {
+    errors.token = "Reset token is required";
+  }
+  if (newPassword.length < 8) {
+    errors.newPassword = "Password must be at least 8 characters";
+  } else if (newPassword.length > 72) {
+    errors.newPassword = "Password must be at most 72 characters";
+  } else if (!NUMBER_OR_SYMBOL_REGEX.test(newPassword)) {
+    errors.newPassword = "Password must include at least one number or symbol";
+  }
+  if (confirmPassword !== newPassword) {
+    errors.confirmPassword = "Passwords do not match";
+  }
+  return errors;
+}
+
 export const RECIPE_CATEGORIES = [
   "Breakfast",
   "Lunch",
