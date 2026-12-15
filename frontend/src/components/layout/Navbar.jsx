@@ -6,7 +6,7 @@ import { useAuth } from "../../hooks/useAuth";
 const navLinks = [
   { label: "Home", to: "/", isRoute: true },
   { label: "Recipes", to: "/recipes", isRoute: true },
-  { label: "Community", to: "/#community", isRoute: false },
+  { label: "Community", to: "/community", isRoute: true },
 ];
 
 export default function Navbar() {
