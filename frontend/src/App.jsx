@@ -9,6 +9,7 @@ import Dashboard from "./pages/Dashboard";
 import Recipes from "./pages/Recipes";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminUsers from "./pages/AdminUsers";
+import AdminRecipes from "./pages/AdminRecipes";
 import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
 import NotFound from "./pages/NotFound";
@@ -44,6 +45,7 @@ export default function App() {
           <Route element={<AdminLayout />}>
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/admin/users" element={<AdminUsers />} />
+            <Route path="/admin/recipes" element={<AdminRecipes />} />
           </Route>
         </Route>
       </Route>
