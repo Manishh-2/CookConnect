@@ -388,7 +388,7 @@ export default function Profile() {
                 )}
                 <span
                   className="absolute top-2.5 -right-0.5 flex size-8 items-center justify-center rounded-full bg-white p-1 shadow-xs"
-                  title={isAdmin ? "Platform Administrator" : "Verified Student"}
+                  title={isAdmin ? "Platform Administrator" : "Verified "}
                 >
                   <span className="flex size-6 items-center justify-center rounded-full bg-[#6863e5] text-white">
                     <span
@@ -407,17 +407,6 @@ export default function Profile() {
                   <h1 className="font-display text-2xl font-semibold text-[#1a1c1f]">
                     {displayName}
                   </h1>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[#e3e1eb] bg-[#f3f3f7] px-2.5 py-0.5 text-xs font-medium text-[#4a3fe5]">
-                    <span>
-                      {isAdmin ? "Verified Admin" : "Verified Student"}
-                    </span>
-                    <span
-                      className="material-icons text-[14px]"
-                      aria-hidden="true"
-                    >
-                      verified
-                    </span>
-                  </span>
                 </div>
 
                 <p className="flex items-center gap-1.5 text-sm text-[#777587]">
