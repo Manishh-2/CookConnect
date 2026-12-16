@@ -10,15 +10,6 @@ export default function Hero() {
       <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
         {/* Left Copy */}
         <div className="flex flex-col items-start gap-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#c7c4d8] bg-[#f3f3f7] px-3 py-1">
-            <span className="text-xs font-medium text-brand-800">
-              Student Recipe Sharing Platform
-            </span>
-            <span
-              className="size-2 rounded-full bg-brand-600"
-              aria-hidden="true"
-            />
-          </div>
 
           <h1 className="font-display text-3xl font-bold tracking-tight text-[#1a1c1f] sm:text-4xl">
             Discover. Cook. Connect.
@@ -27,7 +18,7 @@ export default function Hero() {
           <p className="text-base leading-relaxed text-[#464555] sm:text-lg">
             Discover recipes shared by home cooks, share your own culinary
             creations, and connect with fellow cooking enthusiasts in our
-            student-led community.
+            community.
           </p>
 
           <div className="flex flex-wrap items-center gap-4 pt-1">

@@ -41,12 +41,6 @@ export default function CommunitySection() {
     <section id="community" className="scroll-mt-24 flex flex-col gap-6">
       <div className="flex flex-col gap-4 border-b border-[#ededf1] pb-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1">
-          <div className="inline-flex items-center gap-1.5 text-brand-800">
-            <span className="material-icons text-[16px]" aria-hidden="true">
-              forum
-            </span>
-            <span className="text-xs font-medium">Student Discussions</span>
-          </div>
           <h2 className="font-display text-2xl font-semibold text-[#1a1c1f]">
             From the Community
           </h2>
