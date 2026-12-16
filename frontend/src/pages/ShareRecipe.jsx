@@ -155,15 +155,12 @@ export default function ShareRecipe() {
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-[#ededf1] px-6 py-5 sm:px-8">
           <div className="flex flex-col gap-1.5">
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-brand-100 px-3 py-0.5 text-xs font-semibold text-brand-700">
-              Student Recipe Submission
-            </span>
             <h1 className="font-display text-2xl font-bold text-[#1a1c1f]">
               Share Your Recipe
             </h1>
             <p className="text-sm text-[#464555]">
               Contribute your favorite dorm dish, budget meal, or family classic
-              with fellow student cooks.
+              with fellow enthusiasts cooks.
             </p>
           </div>
 

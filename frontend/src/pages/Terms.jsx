@@ -46,15 +46,6 @@ export default function Terms() {
       <div className="flex flex-col gap-10 rounded-2xl bg-white px-6 py-8 sm:px-10 sm:py-12">
         {/* Header */}
         <section className="flex flex-col items-start gap-4 border-b border-[#ededf1] pb-8">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#c7c4d8] bg-[#f3f3f7] px-3 py-1">
-            <span className="text-xs font-medium text-brand-800">
-              Official Kitchen Rules
-            </span>
-            <span
-              className="size-2 rounded-full bg-brand-600"
-              aria-hidden="true"
-            />
-          </div>
 
           <h1 className="font-display text-3xl font-bold tracking-tight text-[#1a1c1f] sm:text-4xl">
             Terms &amp; Conditions

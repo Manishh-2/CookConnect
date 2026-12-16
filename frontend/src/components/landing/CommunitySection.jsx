@@ -45,7 +45,7 @@ export default function CommunitySection() {
             From the Community
           </h2>
           <p className="text-sm text-[#464555]">
-            Real conversations, kitchen tips, and meal queries from student
+            Real conversations, kitchen tips, and meal queries from enthusiasts
             cooks.
           </p>
         </div>
