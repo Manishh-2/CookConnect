@@ -175,8 +175,16 @@ export default function AdminDashboard() {
         {/* Top Welcome Header */}
         <section className="flex flex-col justify-between gap-4 border-b border-[#e2e2e6] pb-6 lg:flex-row lg:items-center">
           <div className="flex flex-col gap-1">
-            <h1 className="font-display text-2xl font-bold text-[#1a1c1f] sm:text-4xl">
-              Welcome back, {adminName}! 👋
+            <h1 className="flex items-center gap-2.5 font-display text-2xl font-bold text-[#1a1c1f] sm:text-4xl">
+              <span>Welcome back, {adminName}!</span>
+              <img
+                src="/icons/wave.svg"
+                alt=""
+                width={32}
+                height={32}
+                aria-hidden="true"
+                className="size-7 sm:size-8"
+              />
             </h1>
             <p className="text-sm text-[#464555] sm:text-base">
               Manage platform users, recipes, community discussions, and content
