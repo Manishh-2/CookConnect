@@ -4,6 +4,7 @@ import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
 import { useAuth } from "../hooks/useAuth";
 import { getRecipeById, getRecipes } from "../api/recipes";
+import { uploadUrl } from "../utils/urls";
 
 const DEFAULT_INGREDIENTS = [
   { baseQty: 8, unit: "oz", name: "Main base (pasta, rice, or grains)" },
@@ -380,7 +381,7 @@ export default function RecipeDetail() {
         {/* Full-Width Hero Dish Photo */}
         <section className="relative h-64 overflow-hidden rounded-2xl bg-[#ededf1] sm:h-80 lg:h-[380px]">
           <img
-            src={recipe.image_url || "/images/recipe-pasta.png"}
+            src={uploadUrl(recipe.image_url) || "/images/recipe-pasta.png"}
             alt={recipe.title}
             className="h-full w-full object-cover"
           />
@@ -690,7 +691,7 @@ export default function RecipeDetail() {
                 >
                   <div className="h-36 w-full overflow-hidden bg-[#ededf1]">
                     <img
-                      src={item.image_url || "/images/recipe-pasta.png"}
+                      src={uploadUrl(item.image_url) || "/images/recipe-pasta.png"}
                       alt={item.title}
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
