@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import Button from "../ui/Button";
 
 const discussions = [
@@ -51,8 +52,8 @@ export default function CommunitySection() {
         </div>
 
         <Button
-          as="a"
-          href="#community"
+          as={Link}
+          to="/community"
           variant="outline"
           className="min-h-9 w-fit px-4 py-2 text-sm"
         >
@@ -95,12 +96,12 @@ export default function CommunitySection() {
                 </span>
                 {post.comments} comments
               </span>
-              <a
-                href="#community"
+              <Link
+                to="/community"
                 className="text-[#777587] transition-colors hover:text-brand-600"
               >
                 Reply
-              </a>
+              </Link>
             </div>
           </article>
         ))}

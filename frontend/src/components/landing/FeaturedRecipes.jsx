@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 const featuredRecipes = [
   {
     id: 1,
@@ -66,15 +68,15 @@ export default function FeaturedRecipes() {
           </p>
         </div>
 
-        <a
-          href="#recipes"
+        <Link
+          to="/recipes"
           className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 transition-colors hover:text-brand-700"
         >
           <span>View All Recipes</span>
           <span className="material-icons text-[16px]" aria-hidden="true">
             arrow_forward
           </span>
-        </a>
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -84,16 +86,21 @@ export default function FeaturedRecipes() {
             className="group flex flex-col overflow-hidden rounded-xl border border-[#c7c4d8] bg-white transition-shadow hover:shadow-md"
           >
             {/* Recipe Image + Category Pill */}
-            <div className="relative h-44 w-full overflow-hidden bg-[#ededf1]">
+            <Link
+              to={`/recipes/${recipe.id}`}
+              className="relative block h-48 w-full overflow-hidden bg-[#ededf1]"
+            >
               <img
                 src={recipe.image}
                 alt={recipe.title}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
               <span className="absolute top-3 right-3 rounded-full border border-[#c7c4d8] bg-white px-2.5 py-0.5 text-xs font-medium text-brand-800">
                 {recipe.category}
               </span>
-            </div>
+            </Link>
 
             {/* Card Body */}
             <div className="flex flex-1 flex-col justify-between gap-4 p-5">
