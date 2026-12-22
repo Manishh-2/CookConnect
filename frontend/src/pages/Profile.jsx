@@ -4,6 +4,7 @@ import Alert from "../components/ui/Alert";
 import Avatar from "../components/ui/Avatar";
 import { useAuth } from "../hooks/useAuth";
 import { deleteRecipe, getRecipes, updateRecipe } from "../api/recipes";
+import { uploadUrl } from "../utils/urls";
 
 const DEFAULT_BIO =
   "Computer Science sophomore passionate about quick, budget-friendly dorm recipes using simple pantry ingredients and an air fryer.";
@@ -203,13 +204,15 @@ export default function Profile() {
         const authored = data
           .filter(
             (item) =>
-              item.author_name &&
-              item.author_name.trim().toLowerCase() === normalizedAuthor,
+              (user?.id && item.user_id === user.id) ||
+              (item.author_name &&
+                item.author_name.trim().toLowerCase() === normalizedAuthor),
           )
           .map((item) => ({
             id: `db-${item.id}`,
             dbId: item.id,
             detailId: item.id,
+            user_id: item.user_id,
             title: item.title,
             category: item.category || "Dinner",
             cook_time: item.cook_time || "20 mins",
@@ -242,7 +245,7 @@ export default function Profile() {
     return () => {
       ignore = true;
     };
-  }, [displayName]);
+  }, [displayName, user?.id]);
 
   const publishedCount = useMemo(
     () => recipes.filter((r) => r.status === "Published").length,
@@ -303,14 +306,17 @@ export default function Profile() {
     setSavingEdit(true);
     setError("");
     try {
-      if (editingRecipe.isBackend && isAdmin && editingRecipe.dbId) {
+      const canPersist =
+        editingRecipe.isBackend &&
+        editingRecipe.dbId &&
+        (isAdmin || (user?.id && editingRecipe.user_id === user.id));
+      if (canPersist) {
         await updateRecipe(editingRecipe.dbId, {
           title: editForm.title.trim(),
           category: editForm.category,
-          cook_time: editForm.cook_time.trim() || "15 mins",
+          cookTime: editForm.cook_time.trim() || "15 mins",
           description: editForm.description.trim(),
-          author_name: displayName,
-          image_url: editingRecipe.image_url,
+          imageUrl: editingRecipe.image_url,
         });
       }
 
@@ -342,7 +348,11 @@ export default function Profile() {
     setDeletingBusy(true);
     setError("");
     try {
-      if (deletingRecipe.isBackend && isAdmin && deletingRecipe.dbId) {
+      const canDeleteBackend =
+        deletingRecipe.isBackend &&
+        deletingRecipe.dbId &&
+        (isAdmin || (user?.id && deletingRecipe.user_id === user.id));
+      if (canDeleteBackend) {
         await deleteRecipe(deletingRecipe.dbId);
       }
       setRecipes((prev) =>
@@ -639,8 +649,10 @@ export default function Profile() {
                       {/* Card Image */}
                       <div className="relative h-48 w-full overflow-hidden bg-[#ededf1]">
                         <img
-                          src={recipe.image_url}
+                          src={uploadUrl(recipe.image_url)}
                           alt={recipe.title}
+                          loading="lazy"
+                          decoding="async"
                           className="size-full object-cover transition-transform duration-300 hover:scale-105"
                         />
                         {recipe.status === "Draft" && (
