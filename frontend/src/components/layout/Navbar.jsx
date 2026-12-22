@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Button from "../ui/Button";
+import Avatar from "../ui/Avatar";
 import { useAuth } from "../../hooks/useAuth";
 
 const navLinks = [
@@ -35,7 +36,6 @@ export default function Navbar() {
   }
 
   const displayName = user?.full_name || user?.name || "Chef";
-  const initial = displayName.charAt(0).toUpperCase();
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#eeedf3] bg-white/95 backdrop-blur">
@@ -126,9 +126,7 @@ export default function Navbar() {
                     : "border-[#e9e7ef] hover:border-[#c7c4d8]"
                 }`}
               >
-                <span className="flex size-8 items-center justify-center rounded-full bg-brand-600 font-display text-[15px] font-semibold text-white">
-                  {initial}
-                </span>
+                <Avatar user={user} size="sm" />
                 <span className="text-[15px] font-medium text-[#1a1c1f]">
                   {displayName}
                 </span>
