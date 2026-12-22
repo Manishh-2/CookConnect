@@ -19,6 +19,7 @@ import {
   findByEmail,
   updateUserPassword,
 } from "../models/userModel.js";
+import { removeUpload } from "../utils/files.js";
 import {
   createPasswordResetToken,
   findValidResetToken,
@@ -32,19 +33,31 @@ function hashResetToken(token) {
 }
 
 export async function register(req, res) {
-  const error = validateRegister(req.body);
-  if (error) {
-    throw new AppError(error, 400);
+  const avatarPath = req.file ? `avatars/${req.file.filename}` : null;
+
+  try {
+    const error = validateRegister(req.body);
+    if (error) {
+      throw new AppError(error, 400);
+    }
+    if (!avatarPath) {
+      throw new AppError("Profile picture is required to create an account", 400);
+    }
+
+    const fullName = (req.body.fullName ?? req.body.full_name).trim();
+    const email = req.body.email.trim().toLowerCase();
+    const existing = await findByEmail(email);
+    if (existing) {
+      throw new AppError("Email already registered", 409);
+    }
+
+    const passwordHash = await bcrypt.hash(req.body.password, 10);
+    const user = await createUser(fullName, email, passwordHash, avatarPath);
+    res.status(201).json({ message: "Account created successfully", user });
+  } catch (err) {
+    await removeUpload(avatarPath);
+    throw err;
   }
-  const fullName = (req.body.fullName ?? req.body.full_name).trim();
-  const email = req.body.email.trim().toLowerCase();
-  const existing = await findByEmail(email);
-  if (existing) {
-    throw new AppError("Email already registered", 409);
-  }
-  const passwordHash = await bcrypt.hash(req.body.password, 10);
-  const user = await createUser(fullName, email, passwordHash);
-  res.status(201).json({ message: "Account created successfully", user });
 }
 
 export async function login(req, res) {
@@ -75,6 +88,9 @@ export async function login(req, res) {
       full_name: user.full_name,
       email: user.email,
       role: user.role,
+      avatar_path: user.avatar_path,
+      bio: user.bio,
+      location: user.location,
       created_at: user.created_at,
     },
   });
