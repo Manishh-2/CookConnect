@@ -1,5 +1,6 @@
 import { AppError } from "../utils/AppError.js";
 import { validateRecipe } from "../utils/validator.js";
+import { removeUpload } from "../utils/files.js";
 import * as Recipe from "../models/recipeModel.js";
 
 const DEFAULT_CATEGORY_IMAGES = {
@@ -18,9 +19,26 @@ function parseId(value) {
   return id;
 }
 
-function getImageUrl(body, category) {
+function getImageUrl(body, category, uploadedPath, fallbackUrl = "") {
+  if (uploadedPath) return uploadedPath;
   const raw = (body?.imageUrl ?? body?.image_url ?? "").trim();
-  return raw || DEFAULT_CATEGORY_IMAGES[category] || "/images/recipe-pasta.png";
+  return (
+    raw ||
+    fallbackUrl ||
+    DEFAULT_CATEGORY_IMAGES[category] ||
+    "/images/recipe-pasta.png"
+  );
+}
+
+function canManageRecipe(user, recipe) {
+  if (!user || !recipe) return false;
+  return user.role === "admin" || (recipe.user_id && recipe.user_id === user.id);
+}
+
+async function cleanupUploadedRecipeImage(imageUrl) {
+  if (typeof imageUrl === "string" && imageUrl.startsWith("recipes/")) {
+    await removeUpload(imageUrl);
+  }
 }
 
 export async function getRecipes(req, res) {
@@ -38,20 +56,23 @@ export async function getRecipeById(req, res) {
 }
 
 export async function createRecipe(req, res) {
-  const error = validateRecipe(req.body);
-  if (error) {
-    throw new AppError(error, 400);
-  }
-
-  const title = req.body.title.trim();
-  const category = req.body.category.trim();
-  const cookTime = (req.body.cookTime ?? req.body.cook_time).trim();
-  const description = req.body.description.trim();
-  const authorName = req.user?.full_name || "CookConnect Chef";
-  const imageUrl = getImageUrl(req.body, category);
+  const uploadedPath = req.file ? `recipes/${req.file.filename}` : null;
 
   try {
+    const error = validateRecipe(req.body);
+    if (error) {
+      throw new AppError(error, 400);
+    }
+
+    const title = req.body.title.trim();
+    const category = req.body.category.trim();
+    const cookTime = (req.body.cookTime ?? req.body.cook_time).trim();
+    const description = req.body.description.trim();
+    const authorName = req.user?.full_name || "CookConnect Chef";
+    const imageUrl = getImageUrl(req.body, category, uploadedPath);
+
     const recipe = await Recipe.create({
+      userId: req.user?.id ?? null,
       title,
       category,
       cookTime,
@@ -61,6 +82,7 @@ export async function createRecipe(req, res) {
     });
     res.status(201).json(recipe);
   } catch (err) {
+    await cleanupUploadedRecipeImage(uploadedPath);
     if (err.code === "23505") {
       throw new AppError(
         "A recipe with this title and category already exists",
@@ -72,19 +94,34 @@ export async function createRecipe(req, res) {
 }
 
 export async function updateRecipe(req, res) {
-  const id = parseId(req.params.id);
-  const error = validateRecipe(req.body);
-  if (error) {
-    throw new AppError(error, 400);
-  }
-
-  const title = req.body.title.trim();
-  const category = req.body.category.trim();
-  const cookTime = (req.body.cookTime ?? req.body.cook_time).trim();
-  const description = req.body.description.trim();
-  const imageUrl = getImageUrl(req.body, category);
+  const uploadedPath = req.file ? `recipes/${req.file.filename}` : null;
 
   try {
+    const id = parseId(req.params.id);
+    const existing = await Recipe.findById(id);
+    if (!existing) {
+      throw new AppError("Recipe not found", 404);
+    }
+    if (!canManageRecipe(req.user, existing)) {
+      throw new AppError("You can only edit your own recipes", 403);
+    }
+
+    const error = validateRecipe(req.body);
+    if (error) {
+      throw new AppError(error, 400);
+    }
+
+    const title = req.body.title.trim();
+    const category = req.body.category.trim();
+    const cookTime = (req.body.cookTime ?? req.body.cook_time).trim();
+    const description = req.body.description.trim();
+    const imageUrl = getImageUrl(
+      req.body,
+      category,
+      uploadedPath,
+      existing.image_url,
+    );
+
     const recipe = await Recipe.update(id, {
       title,
       category,
@@ -92,11 +129,14 @@ export async function updateRecipe(req, res) {
       description,
       imageUrl,
     });
-    if (!recipe) {
-      throw new AppError("Recipe not found", 404);
+
+    if (uploadedPath && existing.image_url !== uploadedPath) {
+      await cleanupUploadedRecipeImage(existing.image_url);
     }
+
     res.json(recipe);
   } catch (err) {
+    await cleanupUploadedRecipeImage(uploadedPath);
     if (err.code === "23505") {
       throw new AppError(
         "A recipe with this title and category already exists",
@@ -108,9 +148,16 @@ export async function updateRecipe(req, res) {
 }
 
 export async function deleteRecipe(req, res) {
-  const recipe = await Recipe.remove(parseId(req.params.id));
-  if (!recipe) {
+  const id = parseId(req.params.id);
+  const existing = await Recipe.findById(id);
+  if (!existing) {
     throw new AppError("Recipe not found", 404);
   }
+  if (!canManageRecipe(req.user, existing)) {
+    throw new AppError("You can only delete your own recipes", 403);
+  }
+
+  const recipe = await Recipe.remove(id);
+  await cleanupUploadedRecipeImage(existing.image_url);
   res.json({ message: "Recipe deleted", recipe });
 }
