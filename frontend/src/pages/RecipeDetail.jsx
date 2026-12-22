@@ -202,7 +202,7 @@ export default function RecipeDetail() {
   const authorName = recipe.author_name || "CookConnect Chef";
 
   return (
-    <div className="mx-auto my-6 w-full max-w-[1280px] px-4 sm:px-6 lg:px-0">
+    <div className="mx-auto my-6 w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 2xl:max-w-[1760px]">
       <div className="flex flex-col gap-6 rounded-2xl bg-white p-5 sm:p-8">
         {/* Top Breadcrumb Bar */}
         <nav

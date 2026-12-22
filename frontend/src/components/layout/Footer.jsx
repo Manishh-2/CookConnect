@@ -14,7 +14,7 @@ export default function Footer() {
       id="contact"
       className="border-t border-[#e9e7ef] bg-white"
     >
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col items-center justify-between gap-4 px-4 py-6 text-center sm:px-6 lg:flex-row lg:px-10 lg:text-left">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col items-center justify-between gap-4 px-4 py-6 text-center sm:px-6 lg:flex-row lg:px-10 lg:text-left 2xl:max-w-[1760px]">
         <div className="flex flex-wrap items-center justify-center gap-2.5 text-sm">
           <span className="font-display text-base font-bold text-brand-700">
             CookConnect

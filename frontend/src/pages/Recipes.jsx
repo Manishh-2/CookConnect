@@ -93,7 +93,7 @@ export default function Recipes() {
   }
 
   return (
-    <div className="mx-auto my-6 w-full max-w-[1280px] px-4 sm:px-6 lg:px-0">
+    <div className="mx-auto my-6 w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 2xl:max-w-[1760px]">
       <div className="flex flex-col gap-8 rounded-2xl bg-white p-5 sm:p-8 lg:gap-10">
         {/* Page Heading */}
         <section className="flex flex-col gap-1.5">
@@ -202,7 +202,7 @@ export default function Recipes() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {paginatedRecipes.map((recipe) => {
               const canManage =
                 isAdmin || (Boolean(user?.id) && recipe.user_id === user.id);

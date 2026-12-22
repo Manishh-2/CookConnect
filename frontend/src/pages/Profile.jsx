@@ -377,7 +377,7 @@ export default function Profile() {
         : "Saved Drafts";
 
   return (
-    <div className="mx-auto my-6 w-full max-w-[1152px] px-4 sm:px-6 lg:px-0">
+    <div className="mx-auto my-6 w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 2xl:max-w-[1760px]">
       <div className="flex flex-col gap-8 rounded-2xl bg-white p-5 sm:p-8">
         {/* Profile Header Card */}
         <section className="flex flex-col gap-6 rounded-xl border border-[#e9e7ef] bg-white p-6 sm:p-8">

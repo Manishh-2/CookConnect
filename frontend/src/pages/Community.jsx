@@ -356,7 +356,7 @@ export default function Community() {
   }
 
   return (
-    <div className="mx-auto my-6 w-full max-w-[1280px] px-4 sm:px-6 lg:px-0">
+    <div className="mx-auto my-6 w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 2xl:max-w-[1760px]">
       <div className="flex flex-col gap-6 rounded-2xl bg-white p-5 sm:p-8">
         {/* Page Header */}
         <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -483,7 +483,7 @@ export default function Community() {
                 No discussions match your search or topic filter.
               </div>
             ) : (
-              <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <section className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
                 {sortedPosts.map((post) => {
                   const canManage =
                     isAdmin || (Boolean(user?.id) && post.user_id === user.id);
