@@ -145,3 +145,48 @@ export function validateRecipe(body) {
   }
   return null;
 }
+
+export const COMMUNITY_TOPICS = [
+  "Dorm Cooking",
+  "Quick Meals",
+  "Ingredient Swaps",
+  "Budget & Pantry",
+  "Kitchen Gear",
+  "Baking & Dough",
+  "Kitchen Tips",
+];
+
+export function validateCommunityPost(body) {
+  const title = body?.title;
+  const topic = body?.topic;
+  const content = body?.body;
+
+  if (
+    typeof title !== "string" ||
+    typeof topic !== "string" ||
+    typeof content !== "string"
+  ) {
+    return "Title, topic, and discussion body are required";
+  }
+  if (title.trim().length < 3 || title.trim().length > 160) {
+    return "Title must be between 3 and 160 characters";
+  }
+  if (!COMMUNITY_TOPICS.includes(topic.trim())) {
+    return `Topic must be one of: ${COMMUNITY_TOPICS.join(", ")}`;
+  }
+  if (content.trim().length < 5) {
+    return "Discussion details must be at least 5 characters";
+  }
+  return null;
+}
+
+export function validateCommunityReply(body) {
+  const text = body?.text;
+  if (typeof text !== "string" || text.trim().length < 2) {
+    return "Reply must be at least 2 characters";
+  }
+  if (text.trim().length > 1000) {
+    return "Reply must be at most 1000 characters";
+  }
+  return null;
+}
