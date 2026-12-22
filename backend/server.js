@@ -12,6 +12,7 @@ import { requireAuth, requireRole } from "./src/middleware/authMiddleware.js";
 import authRoutes from "./src/routes/authRoutes.js";
 import profileRoutes from "./src/routes/profileRoutes.js";
 import recipeRoutes from "./src/routes/recipeRoutes.js";
+import communityRoutes from "./src/routes/communityRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
 
 const app = express();
@@ -53,6 +54,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/profile", requireAuth, profileRoutes);
 app.use("/api/recipes", requireAuth, recipeRoutes);
+app.use("/api/community", requireAuth, communityRoutes);
 app.use("/api/admin", requireAuth, requireRole("admin"), adminRoutes);
 
 app.get("/api/about", (req, res) => {
