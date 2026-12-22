@@ -1,194 +1,131 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Alert from "../components/ui/Alert";
 import { useDebounce } from "../hooks/useDebounce";
+import {
+  createCommunityPost,
+  deleteCommunityPost,
+  deleteCommunityReply,
+  getCommunityPosts,
+} from "../api/community";
+import { uploadUrl } from "../utils/urls";
 
 const PAGE_SIZE = 5;
 
 const CATEGORIES = [
-  "Kitchen Tips",
   "Dorm Cooking",
-  "Budget & Pantry",
+  "Quick Meals",
   "Ingredient Swaps",
+  "Budget & Pantry",
   "Kitchen Gear",
+  "Baking & Dough",
+  "Kitchen Tips",
 ];
 
-const INITIAL_DISCUSSIONS = [
-  {
-    id: "CC-74892",
-    author: "Josh Davis",
-    handle: "@josh_d",
-    initials: "JD",
-    avatarBg: "bg-[#4a3fe5]",
-    joined: "Oct 2024",
-    postedAt: "May 18, 2025, 10:15 AM",
-    date: "May 18, 2025",
-    category: "Kitchen Tips",
-    title: "Best spices for basic dorm pantry?",
-    preview:
-      "Looking for 4-5 versatile spices that make simple rice, pasta, and eggs taste amazing in a dorm.",
-    body: "I'm setting up my small dorm pantry on a tight budget. Beyond black pepper and table salt, what are 4-5 versatile spices and seasonings that make simple rice, pasta, and eggs taste amazing without breaking the bank?",
-    media: {
-      url: "/images/dorm-spice-setup.png",
-      filename: "dorm_spice_setup.jpg",
-      meta: "1.4 MB • 1920×1080",
-    },
-    comments: [
-      {
-        id: 101,
-        author: "Elena Rostova",
-        time: "10:28 AM",
-        text: "Smoked paprika and garlic powder are non-negotiable! They elevate plain eggs and frozen hashbrowns immediately.",
-      },
-      {
-        id: 102,
-        author: "Tariq Mansoor",
-        time: "11:05 AM",
-        text: "Ground cumin and red chili flakes. If you can get Italian seasoning mix in bulk, it covers practically all sauces.",
-      },
-      {
-        id: 103,
-        author: "Chloe Nguyen",
-        time: "11:42 AM",
-        text: "Check the international aisle at the supermarket instead of the mainstream baking aisle, you get 3x more oregano and curry powder for half price.",
-      },
-    ],
-  },
-  {
-    id: "CC-74889",
-    author: "Karen Lee",
-    handle: "@karen_cooks",
-    initials: "KL",
-    avatarBg: "bg-[#645cff]",
-    joined: "Sep 2024",
-    postedAt: "May 17, 2025, 4:40 PM",
-    date: "May 17, 2025",
-    category: "Dorm Cooking",
-    title: "Induction cooker safety tips in campus dorms",
-    preview:
-      "Sharing a quick checklist for ventilation, surge protection, and cookware that works safely on portable induction burners.",
-    body: "After cooking in dorm halls for two semesters, here are my top safety tips for portable induction burners: always use flat magnetic-bottom pans, keep 6 inches of clearance around vents, and never plug into daisy-chained power strips.",
-    media: null,
-    comments: [
-      {
-        id: 201,
-        author: "David Kim",
-        time: "5:12 PM",
-        text: "Great reminder about flat-bottom pans! My cheap aluminum pot wouldn't even heat up until I switched to stainless steel.",
-      },
-      {
-        id: 202,
-        author: "Priya Patel",
-        time: "6:04 PM",
-        text: "Opening the window even a crack before frying garlic saves the entire hallway from smelling like onions.",
-      },
-    ],
-  },
-  {
-    id: "CC-74875",
-    author: "Marcus Thorne",
-    handle: "@m_thorne",
-    initials: "MT",
-    avatarBg: "bg-[#974400]",
-    joined: "Nov 2024",
-    postedAt: "May 16, 2025, 2:10 PM",
-    date: "May 16, 2025",
-    category: "Budget & Pantry",
-    title: "Batch-prepping weekly meals under $35",
-    preview:
-      "Sharing my grocery breakdown for 5 lunches and 5 dinners using oats, eggs, chickpeas, and frozen greens.",
-    body: "Here is my weekly $35 student grocery plan: rolled oats, a dozen eggs, 2 cans of chickpeas, brown rice, frozen spinach, carrots, and tortillas. You can mix and match bowls, wraps, and stir-fries all week.",
-    media: null,
-    comments: [
-      {
-        id: 301,
-        author: "Alex Rivera",
-        time: "3:00 PM",
-        text: "Adding a jar of peanut butter to this list gives you easy satay sauce and breakfast toppings too!",
-      },
-    ],
-  },
-  {
-    id: "CC-74861",
-    author: "Samantha Liu",
-    handle: "@sam_liu",
-    initials: "SL",
-    avatarBg: "bg-[#4f49cb]",
-    joined: "Jan 2025",
-    postedAt: "May 15, 2025, 8:20 PM",
-    date: "May 15, 2025",
-    category: "Ingredient Swaps",
-    title: "Can I swap Greek yogurt for sour cream in wraps?",
-    preview:
-      "Is plain Greek yogurt a 1:1 substitute in spicy bean wraps or does it need lime juice to match the tang?",
-    body: "Making spicy black bean wraps tonight and realized I'm out of sour cream. Has anyone swapped in plain Greek yogurt 1:1? Should I add a squeeze of lime and pinch of salt?",
-    media: null,
-    comments: [
-      {
-        id: 401,
-        author: "Ananya Roy",
-        time: "8:35 PM",
-        text: "100% yes! Plain Greek yogurt + lime juice + pinch of cumin tastes even better than sour cream and adds extra protein.",
-      },
-    ],
-  },
-  {
-    id: "CC-74850",
-    author: "Derek Brooks",
-    handle: "@dbrooks",
-    initials: "DB",
-    avatarBg: "bg-[#464555]",
-    joined: "Aug 2024",
-    postedAt: "May 14, 2025, 1:05 PM",
-    date: "May 14, 2025",
-    category: "Kitchen Gear",
-    title: "Why a $20 mini rice cooker beats every other dorm gadget",
-    preview:
-      "From steamed veggies and poached eggs to single-serve noodle soup, here are 5 ways I use mine daily.",
-    body: "Honestly, a basic one-button mini rice cooker is the MVP of college cooking. Beyond rice, you can cook quinoa, steam dumplings in the top basket, or make quick one-pot ramen with veggies.",
-    media: null,
-    comments: [
-      {
-        id: 501,
-        author: "Sarah Jenkins",
-        time: "1:45 PM",
-        text: "Throwing a whole tomato with olive oil and garlic on top of the rice before hitting cook is life-changing.",
-      },
-    ],
-  },
-];
+function getInitials(name = "Chef") {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase() || "CC";
+}
+
+function formatDate(dateString) {
+  if (!dateString) return "Recently";
+  return new Date(dateString).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function formatDateTime(dateString) {
+  if (!dateString) return "Recently";
+  return new Date(dateString).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function mapDiscussion(row) {
+  const author = row.author_name || "CookConnect Chef";
+  const handle = `@${author.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+  return {
+    id: row.id,
+    displayId: `CC-${String(row.id).padStart(4, "0")}`,
+    author,
+    handle,
+    initials: getInitials(author),
+    postedAt: formatDateTime(row.created_at),
+    date: formatDate(row.created_at),
+    category: row.topic,
+    title: row.title,
+    preview: row.body,
+    body: row.body,
+    media: row.image_url
+      ? {
+          url: uploadUrl(row.image_url),
+          filename: row.image_url.split("/").pop() || "attachment.png",
+        }
+      : null,
+    comments: Array.isArray(row.comments)
+      ? row.comments.map((c) => ({
+          id: c.id,
+          author: c.author_name || "CookConnect Chef",
+          time: formatDateTime(c.created_at),
+          text: c.text,
+        }))
+      : [],
+  };
+}
 
 export default function AdminCommunity() {
-  const [discussions, setDiscussions] = useState(INITIAL_DISCUSSIONS);
+  const [discussions, setDiscussions] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
   const [inspectingId, setInspectingId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
+  // Admin create announcement/discussion modal
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [newCategory, setNewCategory] = useState("Kitchen Tips");
+  const [newBody, setNewBody] = useState("");
+  const [newImage, setNewImage] = useState(null);
+  const [creating, setCreating] = useState(false);
+
   const debouncedSearch = useDebounce(search, 250);
 
-  const filteredDiscussions = useMemo(() => {
-    const q = debouncedSearch.trim().toLowerCase();
-    return discussions.filter((post) => {
-      if (category && post.category !== category) return false;
-      if (!q) return true;
-      return (
-        post.title.toLowerCase().includes(q) ||
-        post.preview.toLowerCase().includes(q) ||
-        post.author.toLowerCase().includes(q) ||
-        post.handle.toLowerCase().includes(q)
-      );
-    });
-  }, [discussions, debouncedSearch, category]);
+  useEffect(() => {
+    let ignore = false;
+    getCommunityPosts({ search: debouncedSearch.trim(), topic: category })
+      .then((data) => {
+        if (ignore) return;
+        setDiscussions(Array.isArray(data) ? data.map(mapDiscussion) : []);
+        setError("");
+      })
+      .catch((err) => {
+        if (!ignore) setError(err.message);
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredDiscussions.length / PAGE_SIZE),
-  );
+    return () => {
+      ignore = true;
+    };
+  }, [debouncedSearch, category]);
+
+  const totalPages = Math.max(1, Math.ceil(discussions.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const startIndex = (safePage - 1) * PAGE_SIZE;
-  const paginatedDiscussions = filteredDiscussions.slice(
+  const paginatedDiscussions = discussions.slice(
     startIndex,
     startIndex + PAGE_SIZE,
   );
@@ -196,26 +133,75 @@ export default function AdminCommunity() {
   const inspectingPost =
     discussions.find((post) => post.id === inspectingId) || null;
 
-  function handleDeleteDiscussion(post) {
-    setDiscussions((prev) => prev.filter((item) => item.id !== post.id));
-    setConfirmDeleteId(null);
-    if (inspectingId === post.id) {
-      setInspectingId(null);
+  async function handleCreateAnnouncement(e) {
+    e.preventDefault();
+    if (!newTitle.trim() || !newBody.trim()) return;
+    setCreating(true);
+    setError("");
+    setNotice("");
+
+    try {
+      let payload;
+      if (newImage) {
+        payload = new FormData();
+        payload.append("title", newTitle.trim());
+        payload.append("topic", newCategory);
+        payload.append("body", newBody.trim());
+        payload.append("image", newImage);
+      } else {
+        payload = {
+          title: newTitle.trim(),
+          topic: newCategory,
+          body: newBody.trim(),
+        };
+      }
+
+      const created = mapDiscussion(await createCommunityPost(payload));
+      setDiscussions((prev) => [created, ...prev]);
+      setCreateOpen(false);
+      setNewTitle("");
+      setNewBody("");
+      setNewImage(null);
+      setNotice(`Published community post "${created.title}".`);
+    } catch (err) {
+      setError(err.message || "Could not create discussion.");
+    } finally {
+      setCreating(false);
     }
-    setNotice(`Deleted discussion "${post.title}"`);
   }
 
-  function handleRemoveComment(postId, commentId) {
-    setDiscussions((prev) =>
-      prev.map((post) =>
-        post.id === postId
-          ? {
-              ...post,
-              comments: post.comments.filter((c) => c.id !== commentId),
-            }
-          : post,
-      ),
-    );
+  async function handleDeleteDiscussion(post) {
+    setError("");
+    setNotice("");
+    try {
+      await deleteCommunityPost(post.id);
+      setDiscussions((prev) => prev.filter((item) => item.id !== post.id));
+      setConfirmDeleteId(null);
+      if (inspectingId === post.id) setInspectingId(null);
+      setNotice(`Deleted discussion "${post.title}"`);
+    } catch (err) {
+      setError(err.message || "Could not delete discussion.");
+    }
+  }
+
+  async function handleRemoveComment(postId, commentId) {
+    setError("");
+    try {
+      await deleteCommunityReply(postId, commentId);
+      setDiscussions((prev) =>
+        prev.map((post) =>
+          post.id === postId
+            ? {
+                ...post,
+                comments: post.comments.filter((c) => c.id !== commentId),
+              }
+            : post,
+        ),
+      );
+      setNotice("Removed comment from discussion.");
+    } catch (err) {
+      setError(err.message || "Could not remove comment.");
+    }
   }
 
   return (
@@ -228,22 +214,25 @@ export default function AdminCommunity() {
               Community Management
             </h1>
             <p className="text-sm text-[#464555] sm:text-base">
-              Manage community discussions and cooking experiences.
+              Create announcements, inspect threads, and moderate live community
+              discussions.
             </p>
           </div>
 
-          <div className="inline-flex w-fit items-center gap-2 rounded-full bg-[#e2e2e6] px-3 py-1.5">
-            <span
-              className="size-2 rounded-full bg-brand-600"
-              aria-hidden="true"
-            />
-            <span className="text-xs font-medium text-[#464555] sm:text-sm">
-              Live Board System
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="inline-flex h-11 w-fit cursor-pointer items-center gap-1.5 rounded-lg bg-brand-600 px-5 text-sm font-medium text-white transition-colors hover:bg-brand-700"
+          >
+            <span className="material-icons text-[18px]" aria-hidden="true">
+              add
             </span>
-          </div>
+            <span>New Community Post</span>
+          </button>
         </section>
 
         <Alert type="success">{notice}</Alert>
+        <Alert>{error}</Alert>
 
         {/* Search & Filter Toolbar */}
         <section className="flex flex-col gap-3 rounded-xl border border-[#c7c4d8] bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
@@ -292,7 +281,7 @@ export default function AdminCommunity() {
             <div className="hidden h-6 w-px bg-[#c7c4d8] sm:block" />
 
             <span className="rounded-lg bg-[#f0efff] px-3 py-1.5 text-xs font-medium text-brand-700 sm:text-sm">
-              {filteredDiscussions.length} active discussions
+              {discussions.length} active discussions
             </span>
           </div>
         </section>
@@ -312,7 +301,17 @@ export default function AdminCommunity() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#ededf1]">
-                {paginatedDiscussions.length === 0 && (
+                {loading && (
+                  <tr>
+                    <td
+                      colSpan={6}
+                      className="px-4 py-8 text-center text-sm text-[#464555]"
+                    >
+                      Loading community discussions...
+                    </td>
+                  </tr>
+                )}
+                {!loading && paginatedDiscussions.length === 0 && (
                   <tr>
                     <td
                       colSpan={6}
@@ -329,9 +328,7 @@ export default function AdminCommunity() {
                   >
                     <td className="px-4 py-4">
                       <div className="flex items-center gap-3">
-                        <span
-                          className={`flex size-9 shrink-0 items-center justify-center rounded-full font-display text-sm font-semibold text-white ${post.avatarBg}`}
-                        >
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-600 font-display text-sm font-semibold text-white">
                           {post.initials}
                         </span>
                         <div className="min-w-0">
@@ -401,7 +398,7 @@ export default function AdminCommunity() {
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="cursor-pointer rounded-lg border border-[#c7c4d8] px-2 py-1.5 text-xs font-medium text-[#464555]"
+                              className="cursor-pointer rounded-lg border border-[#c7c4d8] px-2.5 py-1.5 text-xs font-medium text-[#464555]"
                             >
                               Cancel
                             </button>
@@ -428,16 +425,14 @@ export default function AdminCommunity() {
             <p className="font-medium text-[#464555]">
               Showing{" "}
               <strong className="text-[#1a1c1f]">
-                {filteredDiscussions.length === 0 ? 0 : startIndex + 1}
+                {discussions.length === 0 ? 0 : startIndex + 1}
               </strong>{" "}
               to{" "}
               <strong className="text-[#1a1c1f]">
-                {Math.min(startIndex + PAGE_SIZE, filteredDiscussions.length)}
+                {Math.min(startIndex + PAGE_SIZE, discussions.length)}
               </strong>{" "}
               of{" "}
-              <strong className="text-[#1a1c1f]">
-                {filteredDiscussions.length}
-              </strong>{" "}
+              <strong className="text-[#1a1c1f]">{discussions.length}</strong>{" "}
               discussions
             </p>
 
@@ -479,6 +474,132 @@ export default function AdminCommunity() {
         </section>
       </div>
 
+      {/* Admin Create Post Modal */}
+      {createOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-new-post-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4"
+          onClick={() => setCreateOpen(false)}
+        >
+          <div
+            className="w-full max-w-[540px] overflow-hidden rounded-xl border border-[#c7c4d8] bg-white shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#ededf1] px-6 py-4">
+              <h2
+                id="admin-new-post-title"
+                className="font-display text-lg font-bold text-[#1a1c1f]"
+              >
+                Publish Community Announcement
+              </h2>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                aria-label="Close modal"
+                className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-[#777587] hover:bg-[#f3f3f7]"
+              >
+                <span className="material-icons text-[20px]">close</span>
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleCreateAnnouncement}
+              className="flex flex-col gap-4 p-6"
+            >
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="admin-post-title"
+                  className="text-sm font-medium text-[#1a1c1f]"
+                >
+                  Title
+                </label>
+                <input
+                  id="admin-post-title"
+                  type="text"
+                  required
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  className="h-11 rounded-lg border border-[#c7c4d8] px-3.5 text-sm text-[#1a1c1f] outline-none focus:border-brand-600"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="admin-post-cat"
+                  className="text-sm font-medium text-[#1a1c1f]"
+                >
+                  Category
+                </label>
+                <select
+                  id="admin-post-cat"
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value)}
+                  className="h-11 rounded-lg border border-[#c7c4d8] bg-white px-3.5 text-sm text-[#1a1c1f] outline-none focus:border-brand-600"
+                >
+                  {CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="admin-post-body"
+                  className="text-sm font-medium text-[#1a1c1f]"
+                >
+                  Body
+                </label>
+                <textarea
+                  id="admin-post-body"
+                  rows={4}
+                  required
+                  value={newBody}
+                  onChange={(e) => setNewBody(e.target.value)}
+                  className="rounded-lg border border-[#c7c4d8] p-3 text-sm text-[#1a1c1f] outline-none focus:border-brand-600"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="admin-post-image"
+                  className="text-sm font-medium text-[#1a1c1f]"
+                >
+                  Optional Banner Image (JPG, PNG, WebP)
+                </label>
+                <input
+                  id="admin-post-image"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => setNewImage(e.target.files?.[0] || null)}
+                  className="text-xs text-[#464555] file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-600 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-brand-700"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(false)}
+                  className="h-10 cursor-pointer rounded-lg border border-[#c7c4d8] px-4 text-sm font-medium text-[#464555]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creating}
+                  className="h-10 cursor-pointer rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+                >
+                  {creating ? "Publishing..." : "Publish Post"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Post Inspection Modal */}
       {inspectingPost && (
         <div
@@ -492,7 +613,6 @@ export default function AdminCommunity() {
             className="flex max-h-[90vh] w-full max-w-[768px] flex-col overflow-hidden rounded-xl border border-[#c7c4d8] bg-white shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Modal Header */}
             <div className="flex items-start justify-between gap-4 border-b border-[#c7c4d8] bg-[#f3f3f7] px-6 py-5">
               <div className="flex flex-col gap-1">
                 <div className="flex items-center gap-2 text-xs">
@@ -500,7 +620,7 @@ export default function AdminCommunity() {
                     {inspectingPost.category}
                   </span>
                   <span className="font-medium text-[#777587]">
-                    Post ID: {inspectingPost.id}
+                    Post ID: {inspectingPost.displayId}
                   </span>
                 </div>
                 <h2
@@ -523,14 +643,10 @@ export default function AdminCommunity() {
               </button>
             </div>
 
-            {/* Modal Scrollable Body */}
             <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-6">
-              {/* Author Summary Card */}
               <div className="flex flex-col justify-between gap-3 rounded-lg border border-[#c7c4d8] bg-[#f9f9fd] p-4 sm:flex-row sm:items-center">
                 <div className="flex items-center gap-3">
-                  <span
-                    className={`flex size-12 shrink-0 items-center justify-center rounded-full font-display text-base font-bold text-white ${inspectingPost.avatarBg}`}
-                  >
+                  <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-600 font-display text-base font-bold text-white">
                     {inspectingPost.initials}
                   </span>
                   <div>
@@ -541,8 +657,7 @@ export default function AdminCommunity() {
                       ({inspectingPost.handle})
                     </p>
                     <p className="mt-0.5 text-xs font-medium text-[#464555]">
-                      Joined {inspectingPost.joined} &bull; Posted{" "}
-                      {inspectingPost.postedAt}
+                      Posted {inspectingPost.postedAt}
                     </p>
                   </div>
                 </div>
@@ -551,7 +666,6 @@ export default function AdminCommunity() {
                 </span>
               </div>
 
-              {/* Original Post */}
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-medium text-[#1a1c1f]">
                   Original Post
@@ -561,7 +675,6 @@ export default function AdminCommunity() {
                 </div>
               </div>
 
-              {/* Attached Media */}
               {inspectingPost.media && (
                 <div className="flex flex-col gap-2">
                   <p className="text-sm font-medium text-[#1a1c1f]">
@@ -577,9 +690,6 @@ export default function AdminCommunity() {
                       <p className="font-display text-sm font-semibold text-[#1a1c1f]">
                         {inspectingPost.media.filename}
                       </p>
-                      <p className="text-xs font-medium text-[#777587]">
-                        {inspectingPost.media.meta}
-                      </p>
                       <a
                         href={inspectingPost.media.url}
                         target="_blank"
@@ -593,15 +703,11 @@ export default function AdminCommunity() {
                 </div>
               )}
 
-              {/* Discussion Comments */}
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between text-xs">
                   <p className="text-sm font-medium text-[#1a1c1f]">
                     Discussion Comments ({inspectingPost.comments.length} shown)
                   </p>
-                  <span className="font-medium text-[#777587]">
-                    {inspectingPost.comments.length} total comments
-                  </span>
                 </div>
 
                 {inspectingPost.comments.length === 0 ? (
@@ -644,7 +750,6 @@ export default function AdminCommunity() {
               </div>
             </div>
 
-            {/* Modal Footer */}
             <div className="flex items-center justify-between border-t border-[#ededf1] bg-white px-6 py-4">
               <button
                 type="button"
