@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Alert from "../components/ui/Alert";
+import Avatar from "../components/ui/Avatar";
 import { useAuth } from "../hooks/useAuth";
 import { deleteRecipe, getRecipes, updateRecipe } from "../api/recipes";
 
@@ -166,11 +167,10 @@ export default function Profile() {
 
   const savedProfile = useMemo(() => loadSavedProfile(user), [user]);
   const displayName =
-    savedProfile.fullName || user?.full_name || user?.name || "Manish Maharjan";
+    user?.full_name || savedProfile.fullName || user?.name || "Manish Maharjan";
   const displayEmail =
-    savedProfile.email || user?.email || "manish.m@campus.edu";
-  const displayBio = savedProfile.bio || DEFAULT_BIO;
-  const initial = displayName.trim().charAt(0).toUpperCase() || "M";
+    user?.email || savedProfile.email || "manish.m@campus.edu";
+  const displayBio = user?.bio || savedProfile.bio || DEFAULT_BIO;
 
   const [recipes, setRecipes] = useState(SHOWCASE_RECIPES);
   const [activeTab, setActiveTab] = useState("recipes");
@@ -375,17 +375,7 @@ export default function Profile() {
             <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
               {/* Avatar with verification badge */}
               <div className="relative shrink-0">
-                {savedProfile.avatarUrl ? (
-                  <img
-                    src={savedProfile.avatarUrl}
-                    alt={displayName}
-                    className="size-24 rounded-full border border-[#e3e1eb] object-cover"
-                  />
-                ) : (
-                  <div className="flex size-24 items-center justify-center rounded-full bg-[#4a3fe5] font-display text-[30px] font-bold text-white">
-                    {initial}
-                  </div>
-                )}
+                <Avatar user={user} size="lg" />
                 <span
                   className="absolute top-2.5 -right-0.5 flex size-8 items-center justify-center rounded-full bg-white p-1 shadow-xs"
                   title={isAdmin ? "Platform Administrator" : "Verified "}
@@ -490,7 +480,7 @@ export default function Profile() {
         </section>
 
         {/* Feedback / Error */}
-        {feedback && <Alert variant="success">{feedback}</Alert>}
+        {feedback && <Alert type="success">{feedback}</Alert>}
         {error && <Alert>{error}</Alert>}
 
         {/* Navigation Tabs */}
