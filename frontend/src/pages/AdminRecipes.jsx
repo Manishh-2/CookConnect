@@ -3,6 +3,7 @@ import Alert from "../components/ui/Alert";
 import RecipeForm from "../components/recipes/RecipeForm";
 import { useDebounce } from "../hooks/useDebounce";
 import { RECIPE_CATEGORIES } from "../utils/validators";
+import { uploadUrl } from "../utils/urls";
 import {
   createRecipe,
   deleteRecipe,
@@ -393,7 +394,7 @@ export default function AdminRecipes() {
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-3">
                           <img
-                            src={recipe.image_url || "/images/recipe-pasta.png"}
+                            src={uploadUrl(recipe.image_url) || "/images/recipe-pasta.png"}
                             alt={recipe.title}
                             className="size-11 shrink-0 rounded-lg border border-[#e2e2e6] object-cover"
                           />
@@ -583,7 +584,7 @@ export default function AdminRecipes() {
               {/* Top Photo & Summary */}
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-[220px_1fr]">
                 <img
-                  src={inspecting.image_url || "/images/recipe-pasta.png"}
+                  src={uploadUrl(inspecting.image_url) || "/images/recipe-pasta.png"}
                   alt={inspecting.title}
                   className="h-44 w-full rounded-xl object-cover"
                 />
