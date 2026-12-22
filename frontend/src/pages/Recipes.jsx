@@ -16,7 +16,7 @@ function parseMinutes(cookTime = "") {
 }
 
 export default function Recipes() {
-  const { isAdmin } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -173,8 +173,8 @@ export default function Recipes() {
         <Alert type="success">{notice}</Alert>
         <Alert>{error}</Alert>
 
-        {/* Admin Quick Edit Form */}
-        {isAdmin && editing && (
+        {/* Owner / Admin Quick Edit Form */}
+        {editing && (
           <RecipeForm
             key={editing.id}
             initial={editing}
@@ -203,15 +203,19 @@ export default function Recipes() {
           )}
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {paginatedRecipes.map((recipe) => (
-              <RecipeCard
-                key={recipe.id}
-                recipe={recipe}
-                canManage={isAdmin}
-                onEdit={openEditForm}
-                onDelete={handleDelete}
-              />
-            ))}
+            {paginatedRecipes.map((recipe) => {
+              const canManage =
+                isAdmin || (Boolean(user?.id) && recipe.user_id === user.id);
+              return (
+                <RecipeCard
+                  key={recipe.id}
+                  recipe={recipe}
+                  canManage={canManage}
+                  onEdit={openEditForm}
+                  onDelete={handleDelete}
+                />
+              );
+            })}
           </div>
         </section>
 
