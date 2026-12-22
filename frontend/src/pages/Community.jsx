@@ -1,7 +1,16 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Alert from "../components/ui/Alert";
 import { useAuth } from "../hooks/useAuth";
 import { useDebounce } from "../hooks/useDebounce";
+import {
+  addCommunityReply,
+  createCommunityPost,
+  deleteCommunityPost,
+  deleteCommunityReply,
+  getCommunityPosts,
+  updateCommunityPost,
+} from "../api/community";
+import { uploadUrl } from "../utils/urls";
 
 const TOPICS = [
   "Dorm Cooking",
@@ -10,96 +19,11 @@ const TOPICS = [
   "Budget & Pantry",
   "Kitchen Gear",
   "Baking & Dough",
+  "Kitchen Tips",
 ];
 
-const INITIAL_POSTS = [
-  {
-    id: 1,
-    initials: "E",
-    avatarBg: "bg-[#e2dfff]",
-    avatarText: "text-[#4a3fe5]",
-    author: "Elena Rostova",
-    timeAgo: "2 hours ago",
-    topic: "Baking & Dough",
-    title: "Tips for getting larger air pockets in sourdough without a Dutch oven?",
-    body: "I'm baking in a campus shared kitchen that only has standard baking sheets and an old electric coil oven. Has anyone had success steaming the oven with cast iron skillets full of ice?",
-    image: "/images/hero-cooking.png",
-    comments: [
-      {
-        id: 11,
-        author: "Marco Silva",
-        timeAgo: "1 hour ago",
-        text: "Preheating a metal tray on the bottom rack and pouring 1 cup of boiling water right when you load the loaf creates awesome oven spring!",
-      },
-      {
-        id: 12,
-        author: "Sarah Jenkins",
-        timeAgo: "45 mins ago",
-        text: "You can also invert a stainless steel mixing bowl over the loaf for the first 20 minutes to trap steam.",
-      },
-    ],
-  },
-  {
-    id: 2,
-    initials: "M",
-    avatarBg: "bg-[#e2dfff]",
-    avatarText: "text-[#4f49cb]",
-    author: "Marcus Vance",
-    timeAgo: "3 hours ago",
-    topic: "Quick Meals",
-    title: "What are your go-to 15-minute weeknight dinners during exam weeks?",
-    body: "Midterms are kicking my butt and I am officially tired of instant cup ramen. What are your fastest high-protein meals made with pantry staples? Bonus points if cleanup requires only one pan or pot.",
-    image: "/images/recipe-pasta.png",
-    comments: [
-      {
-        id: 21,
-        author: "Priya Patel",
-        timeAgo: "2 hours ago",
-        text: "Garlic butter egg noodles with frozen peas and a fried egg on top—literally 12 minutes and one skillet.",
-      },
-    ],
-  },
-  {
-    id: 3,
-    initials: "A",
-    avatarBg: "bg-[#ffdbc9]",
-    avatarText: "text-[#974400]",
-    author: "Ananya Roy",
-    timeAgo: "5 hours ago",
-    topic: "Ingredient Swaps",
-    title: "Dorm substitute for Mirin and Rice Vinegar in quick Teriyaki glazes?",
-    body: "I ran out of mirin for a salmon bowl recipe. Can I substitute 1 tsp brown sugar mixed with apple cider vinegar, or will the acidity overpower the soy sauce? Let me know what ratios work for you!",
-    image: null,
-    comments: [
-      {
-        id: 31,
-        author: "David Kim",
-        timeAgo: "4 hours ago",
-        text: "1 tbsp apple cider vinegar + 1.5 tsp honey or brown sugar works great—just simmer 1 extra minute to mellow the tang.",
-      },
-    ],
-  },
-  {
-    id: 4,
-    initials: "D",
-    avatarBg: "bg-[#e2dfff]",
-    avatarText: "text-[#4a3fe5]",
-    author: "David Kim",
-    timeAgo: "Yesterday",
-    topic: "Dorm Cooking",
-    title: "The standard mini-rice cooker is legitimately the best appliance for college",
-    body: "I've cooked pancake batter, poached eggs over quinoa, and even made single-portion chicken noodle soup all inside a $20 basic rice cooker with auto shut-off. Sharing my 3 favorite single-pot guides!",
-    image: "/images/dorm-spice-setup.png",
-    comments: [
-      {
-        id: 41,
-        author: "Alex Rivera",
-        timeAgo: "18 hours ago",
-        text: "Steaming dumplings in the top basket while jasmine rice cooks underneath is peak dorm engineering.",
-      },
-    ],
-  },
-];
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 const INITIAL_CHAT = [
   {
@@ -138,24 +62,6 @@ const INITIAL_CHAT = [
     text: "Awesome to hear! Pro tip: let the brioche sit in the custard for at least 45 seconds per side.",
     isOwn: true,
   },
-  {
-    id: 5,
-    initials: "PP",
-    author: "Priya Patel",
-    badge: null,
-    time: "12:50 PM",
-    text: "Quick dorm question: do induction burners work with regular ceramic non-stick pans?",
-    isOwn: false,
-  },
-  {
-    id: 6,
-    initials: "DK",
-    author: "David Kim",
-    badge: null,
-    time: "12:52 PM",
-    text: "Only if they have a magnetic stainless steel base plate! Test it with a fridge magnet first.",
-    isOwn: false,
-  },
 ];
 
 function getInitials(name = "Chef") {
@@ -166,104 +72,270 @@ function getInitials(name = "Chef") {
   return name.slice(0, 2).toUpperCase() || "CC";
 }
 
+function formatRelativeDate(dateString) {
+  if (!dateString) return "Recently";
+  const date = new Date(dateString);
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function normalizePost(row) {
+  const author = row.author_name || "CookConnect Chef";
+  return {
+    id: row.id,
+    user_id: row.user_id,
+    initials: author.charAt(0).toUpperCase(),
+    author,
+    timeAgo: formatRelativeDate(row.created_at),
+    topic: row.topic,
+    title: row.title,
+    body: row.body,
+    image: row.image_url || null,
+    comments: Array.isArray(row.comments)
+      ? row.comments.map((c) => ({
+          id: c.id,
+          user_id: c.user_id,
+          author: c.author_name || "CookConnect Chef",
+          timeAgo: formatRelativeDate(c.created_at),
+          text: c.text,
+        }))
+      : [],
+  };
+}
+
 export default function Community() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [activeTab, setActiveTab] = useState("feed");
 
-  const [posts, setPosts] = useState(INITIAL_POSTS);
+  const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [topicFilter, setTopicFilter] = useState("");
   const [sortBy, setSortBy] = useState("latest");
   const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
 
-  const [createOpen, setCreateOpen] = useState(false);
-  const [newPostTitle, setNewPostTitle] = useState("");
-  const [newPostTopic, setNewPostTopic] = useState("Dorm Cooking");
-  const [newPostBody, setNewPostBody] = useState("");
+  // Create / Edit Post modal state
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingPost, setEditingPost] = useState(null);
+  const [postTitle, setPostTitle] = useState("");
+  const [postTopic, setPostTopic] = useState("Dorm Cooking");
+  const [postBody, setPostBody] = useState("");
+  const [postImageFile, setPostImageFile] = useState(null);
+  const [postPreview, setPostPreview] = useState("");
+  const [submittingPost, setSubmittingPost] = useState(false);
 
+  // Replies & Chat
   const [activePostId, setActivePostId] = useState(null);
   const [replyText, setReplyText] = useState("");
-
+  const [replyBusy, setReplyBusy] = useState(false);
   const [messages, setMessages] = useState(INITIAL_CHAT);
   const [chatInput, setChatInput] = useState("");
 
   const debouncedSearch = useDebounce(search, 250);
 
-  const filteredPosts = useMemo(() => {
-    const q = debouncedSearch.trim().toLowerCase();
-    const list = posts.filter((post) => {
-      if (topicFilter && post.topic !== topicFilter) return false;
-      if (!q) return true;
-      return (
-        post.title.toLowerCase().includes(q) ||
-        post.body.toLowerCase().includes(q) ||
-        post.author.toLowerCase().includes(q) ||
-        post.topic.toLowerCase().includes(q)
-      );
-    });
+  useEffect(() => {
+    return () => {
+      if (postPreview) URL.revokeObjectURL(postPreview);
+    };
+  }, [postPreview]);
 
+  useEffect(() => {
+    let ignore = false;
+    getCommunityPosts({
+      search: debouncedSearch.trim(),
+      topic: topicFilter,
+    })
+      .then((data) => {
+        if (ignore) return;
+        const rows = Array.isArray(data) ? data.map(normalizePost) : [];
+        setPosts(rows);
+        setError("");
+      })
+      .catch((err) => {
+        if (!ignore) setError(err.message);
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [debouncedSearch, topicFilter]);
+
+  const sortedPosts = useMemo(() => {
     if (sortBy === "discussed") {
-      return [...list].sort((a, b) => b.comments.length - a.comments.length);
+      return [...posts].sort((a, b) => b.comments.length - a.comments.length);
     }
-    return list;
-  }, [posts, debouncedSearch, topicFilter, sortBy]);
+    return posts;
+  }, [posts, sortBy]);
 
   const activePost = posts.find((p) => p.id === activePostId) || null;
 
-  function handleCreatePost(e) {
-    e.preventDefault();
-    if (!newPostTitle.trim() || !newPostBody.trim()) return;
-    const author = user?.full_name || "Student Cook";
-    const created = {
-      id: Date.now(),
-      initials: author.charAt(0).toUpperCase(),
-      avatarBg: "bg-[#e2dfff]",
-      avatarText: "text-[#4a3fe5]",
-      author,
-      timeAgo: "Just now",
-      topic: newPostTopic,
-      title: newPostTitle.trim(),
-      body: newPostBody.trim(),
-      image: null,
-      comments: [],
-    };
-    setPosts((prev) => [created, ...prev]);
-    setNewPostTitle("");
-    setNewPostBody("");
-    setCreateOpen(false);
-    setActiveTab("feed");
-    setNotice("Discussion posted to the CookConnect community!");
+  function openCreateModal() {
+    setEditingPost(null);
+    setPostTitle("");
+    setPostTopic("Dorm Cooking");
+    setPostBody("");
+    setPostImageFile(null);
+    if (postPreview) URL.revokeObjectURL(postPreview);
+    setPostPreview("");
+    setError("");
+    setModalOpen(true);
   }
 
-  function handleAddReply(e) {
+  function openEditModal(post) {
+    setEditingPost(post);
+    setPostTitle(post.title);
+    setPostTopic(post.topic);
+    setPostBody(post.body);
+    setPostImageFile(null);
+    if (postPreview) URL.revokeObjectURL(postPreview);
+    setPostPreview("");
+    setError("");
+    setModalOpen(true);
+  }
+
+  function handleImagePick(e) {
+    const chosen = e.target.files?.[0];
+    if (!chosen) {
+      setPostImageFile(null);
+      if (postPreview) URL.revokeObjectURL(postPreview);
+      setPostPreview("");
+      return;
+    }
+    if (!ALLOWED_IMAGE_TYPES.includes(chosen.type)) {
+      setError("Discussion photo must be a JPG, PNG, or WebP image.");
+      e.target.value = "";
+      return;
+    }
+    if (chosen.size > MAX_IMAGE_SIZE) {
+      setError("Discussion photo must be smaller than 5 MB.");
+      e.target.value = "";
+      return;
+    }
+    setError("");
+    if (postPreview) URL.revokeObjectURL(postPreview);
+    setPostImageFile(chosen);
+    setPostPreview(URL.createObjectURL(chosen));
+  }
+
+  async function handleSavePost(e) {
+    e.preventDefault();
+    if (!postTitle.trim() || !postBody.trim()) return;
+
+    setSubmittingPost(true);
+    setError("");
+    setNotice("");
+
+    try {
+      let payload;
+      if (postImageFile) {
+        payload = new FormData();
+        payload.append("title", postTitle.trim());
+        payload.append("topic", postTopic);
+        payload.append("body", postBody.trim());
+        payload.append("image", postImageFile);
+      } else {
+        payload = {
+          title: postTitle.trim(),
+          topic: postTopic,
+          body: postBody.trim(),
+        };
+      }
+
+      if (editingPost) {
+        const updated = normalizePost(
+          await updateCommunityPost(editingPost.id, payload),
+        );
+        setPosts((prev) =>
+          prev.map((item) => (item.id === updated.id ? updated : item)),
+        );
+        setNotice(`Updated discussion "${updated.title}".`);
+      } else {
+        const created = normalizePost(await createCommunityPost(payload));
+        setPosts((prev) => [created, ...prev]);
+        setActiveTab("feed");
+        setNotice("Discussion posted to the CookConnect community!");
+      }
+      setModalOpen(false);
+    } catch (err) {
+      setError(err.message || "Could not save discussion.");
+    } finally {
+      setSubmittingPost(false);
+    }
+  }
+
+  async function handleDeletePost(post) {
+    setError("");
+    setNotice("");
+    try {
+      await deleteCommunityPost(post.id);
+      setPosts((prev) => prev.filter((item) => item.id !== post.id));
+      if (activePostId === post.id) setActivePostId(null);
+      setNotice(`Deleted discussion "${post.title}".`);
+    } catch (err) {
+      setError(err.message || "Could not delete discussion.");
+    }
+  }
+
+  async function handleAddReply(e) {
     e.preventDefault();
     if (!activePost || !replyText.trim()) return;
-    const author = user?.full_name || "Student Cook";
-    setPosts((prev) =>
-      prev.map((post) =>
-        post.id === activePost.id
-          ? {
-              ...post,
-              comments: [
-                ...post.comments,
-                {
-                  id: Date.now(),
-                  author,
-                  timeAgo: "Just now",
-                  text: replyText.trim(),
-                },
-              ],
-            }
-          : post,
-      ),
-    );
-    setReplyText("");
+    setReplyBusy(true);
+    setError("");
+    try {
+      const created = await addCommunityReply(activePost.id, replyText.trim());
+      const formatted = {
+        id: created.id,
+        user_id: created.user_id,
+        author: created.author_name || user?.full_name || "CookConnect Chef",
+        timeAgo: formatRelativeDate(created.created_at),
+        text: created.text,
+      };
+      setPosts((prev) =>
+        prev.map((post) =>
+          post.id === activePost.id
+            ? { ...post, comments: [...post.comments, formatted] }
+            : post,
+        ),
+      );
+      setReplyText("");
+    } catch (err) {
+      setError(err.message || "Could not post reply.");
+    } finally {
+      setReplyBusy(false);
+    }
+  }
+
+  async function handleDeleteReply(postId, replyId) {
+    setError("");
+    try {
+      await deleteCommunityReply(postId, replyId);
+      setPosts((prev) =>
+        prev.map((post) =>
+          post.id === postId
+            ? {
+                ...post,
+                comments: post.comments.filter((c) => c.id !== replyId),
+              }
+            : post,
+        ),
+      );
+    } catch (err) {
+      setError(err.message || "Could not delete reply.");
+    }
   }
 
   function handleSendChat(e) {
     e.preventDefault();
     if (!chatInput.trim()) return;
-    const author = user?.full_name || "Student Cook";
+    const author = user?.full_name || "CookConnect Chef";
     const now = new Date().toLocaleTimeString("en-US", {
       hour: "numeric",
       minute: "2-digit",
@@ -294,13 +366,13 @@ export default function Community() {
             </h1>
             <p className="max-w-2xl text-sm text-[#464555] sm:text-base">
               Casual cooking discussions, kitchen hacks, dorm cooking tips, and
-              real-time chat with fellow student cooks.
+              real-time chat with fellow cooks.
             </p>
           </div>
 
           <button
             type="button"
-            onClick={() => setCreateOpen(true)}
+            onClick={openCreateModal}
             className="inline-flex h-11 w-fit cursor-pointer items-center gap-1.5 rounded-lg bg-brand-600 px-5 text-sm font-medium text-white transition-colors hover:bg-brand-700"
           >
             <span className="material-icons text-[18px]" aria-hidden="true">
@@ -311,45 +383,46 @@ export default function Community() {
         </section>
 
         <Alert type="success">{notice}</Alert>
+        <Alert>{error}</Alert>
 
-        {/* Community Feed / Live Chat Tabs */}
+        {/* Sub-Tabs */}
         <div className="flex items-center gap-6 border-b border-[#e2e2e6]">
           <button
             type="button"
             onClick={() => setActiveTab("feed")}
-            className={`flex cursor-pointer items-center gap-2 border-b-2 pb-3 text-sm transition-colors ${
+            className={`relative flex cursor-pointer items-center gap-2 pb-3 text-sm font-medium transition-colors ${
               activeTab === "feed"
-                ? "border-brand-600 font-semibold text-brand-600"
-                : "border-transparent font-medium text-[#464555] hover:text-[#1a1c1f]"
+                ? "text-brand-600"
+                : "text-[#464555] hover:text-brand-600"
             }`}
           >
             <span className="material-icons text-[18px]" aria-hidden="true">
-              forum
+              dynamic_feed
             </span>
             <span>Community Feed</span>
+            <span className="rounded-full bg-[#f0efff] px-2 py-0.5 text-xs font-semibold text-brand-700">
+              {posts.length}
+            </span>
+            {activeTab === "feed" && (
+              <span className="absolute right-0 -bottom-px left-0 h-[2px] rounded-full bg-brand-600" />
+            )}
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("chat")}
-            className={`flex cursor-pointer items-center gap-2 border-b-2 pb-3 text-sm transition-colors ${
+            className={`relative flex cursor-pointer items-center gap-2 pb-3 text-sm font-medium transition-colors ${
               activeTab === "chat"
-                ? "border-brand-600 font-semibold text-brand-600"
-                : "border-transparent font-medium text-[#464555] hover:text-[#1a1c1f]"
+                ? "text-brand-600"
+                : "text-[#464555] hover:text-brand-600"
             }`}
           >
             <span className="material-icons text-[18px]" aria-hidden="true">
               chat
             </span>
-            <span>Live Chat</span>
-            <span
-              className="size-2 rounded-full bg-[#10b981]"
-              aria-hidden="true"
-            />
+            <span>Community Chat</span>
             {activeTab === "chat" && (
-              <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-semibold text-brand-700">
-                Active
-              </span>
+              <span className="absolute right-0 -bottom-px left-0 h-[2px] rounded-full bg-brand-600" />
             )}
           </button>
         </div>
@@ -357,11 +430,11 @@ export default function Community() {
         {/* TAB 1: Community Feed */}
         {activeTab === "feed" && (
           <div className="flex flex-col gap-6">
-            {/* Search, Topics & Sort */}
-            <section className="flex flex-col gap-3 rounded-xl border border-[#c7c4d8] bg-white p-4 xl:flex-row xl:items-center xl:justify-between">
-              <div className="relative flex-1 xl:max-w-[300px]">
+            {/* Search & Filters */}
+            <section className="flex flex-col gap-3 rounded-xl border border-[#c7c4d8] bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="relative flex-1 lg:max-w-[520px]">
                 <span
-                  className="material-icons pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[18px] text-[#777587]"
+                  className="material-icons pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[18px] text-[#777587]"
                   aria-hidden="true"
                 >
                   search
@@ -370,132 +443,144 @@ export default function Community() {
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search discussions, tips, or questions..."
-                  className="h-10 w-full rounded-lg border border-[#c7c4d8] bg-[#f9f9fd] pr-3 pl-9 text-base text-[#1a1c1f] outline-none placeholder:text-[#8c8d8f] focus:border-brand-600 focus:bg-white sm:text-sm"
+                  placeholder="Search discussions, ingredients, or tips..."
+                  className="h-11 w-full rounded-lg border border-[#c7c4d8] bg-white pr-4 pl-10 text-base text-[#1a1c1f] outline-none placeholder:text-[#8c8d8f] focus:border-brand-600 focus:ring-2 focus:ring-brand-100 sm:text-sm"
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setTopicFilter("")}
-                  className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                    topicFilter === ""
-                      ? "bg-brand-600 text-white"
-                      : "bg-[#f3f3f7] text-[#464555] hover:bg-brand-50 hover:text-brand-600"
-                  }`}
+              <div className="flex flex-wrap items-center gap-3">
+                <select
+                  aria-label="Filter by topic"
+                  value={topicFilter}
+                  onChange={(e) => setTopicFilter(e.target.value)}
+                  className="h-11 rounded-lg border border-[#c7c4d8] bg-white px-3.5 text-sm font-medium text-[#1a1c1f] outline-none focus:border-brand-600"
                 >
-                  All Topics
-                </button>
-                {TOPICS.map((topic) => (
-                  <button
-                    key={topic}
-                    type="button"
-                    onClick={() => setTopicFilter(topic)}
-                    className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                      topicFilter === topic
-                        ? "bg-brand-600 text-white"
-                        : "bg-[#f3f3f7] text-[#464555] hover:bg-brand-50 hover:text-brand-600"
-                    }`}
-                  >
-                    {topic}
-                  </button>
-                ))}
-              </div>
+                  <option value="">All Topics</option>
+                  {TOPICS.map((topic) => (
+                    <option key={topic} value={topic}>
+                      {topic}
+                    </option>
+                  ))}
+                </select>
 
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-[#777587]">
-                  Sort by:
-                </span>
                 <select
                   aria-label="Sort discussions"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="h-9 rounded-lg border border-[#c7c4d8] bg-white px-2.5 text-xs font-medium text-[#1a1c1f] outline-none focus:border-brand-600"
+                  className="h-11 rounded-lg border border-[#c7c4d8] bg-white px-3.5 text-sm font-medium text-[#1a1c1f] outline-none focus:border-brand-600"
                 >
-                  <option value="latest">Latest</option>
+                  <option value="latest">Latest First</option>
                   <option value="discussed">Most Discussed</option>
                 </select>
               </div>
             </section>
 
             {/* 2-Column Discussion Grid */}
-            {filteredPosts.length === 0 ? (
+            {loading ? (
+              <p className="text-sm text-[#464555]">Loading discussions...</p>
+            ) : sortedPosts.length === 0 ? (
               <div className="rounded-xl border border-[#c7c4d8] bg-[#f9f9fd] p-8 text-center text-sm text-[#464555]">
                 No discussions match your search or topic filter.
               </div>
             ) : (
               <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                {filteredPosts.map((post) => (
-                  <article
-                    key={post.id}
-                    className="flex flex-col justify-between gap-4 rounded-xl border border-[#c7c4d8] bg-white p-6 transition-shadow hover:shadow-sm"
-                  >
-                    <div className="flex flex-col gap-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-3">
-                          <span
-                            className={`flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${post.avatarBg} ${post.avatarText}`}
-                          >
-                            {post.initials}
-                          </span>
-                          <div>
-                            <p className="font-display text-sm font-semibold text-[#1a1c1f]">
-                              {post.author}
-                            </p>
-                            <p className="text-xs text-[#777587]">
-                              {post.timeAgo}
-                            </p>
+                {sortedPosts.map((post) => {
+                  const canManage =
+                    isAdmin || (Boolean(user?.id) && post.user_id === user.id);
+                  return (
+                    <article
+                      key={post.id}
+                      className="flex flex-col justify-between gap-4 rounded-xl border border-[#c7c4d8] bg-white p-6 transition-shadow hover:shadow-sm"
+                    >
+                      <div className="flex flex-col gap-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-3">
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#e2dfff] text-sm font-semibold text-[#4a3fe5]">
+                              {post.initials}
+                            </span>
+                            <div>
+                              <p className="font-display text-sm font-semibold text-[#1a1c1f]">
+                                {post.author}
+                              </p>
+                              <p className="text-xs text-[#777587]">
+                                {post.timeAgo}
+                              </p>
+                            </div>
                           </div>
+
+                          <span className="rounded-full bg-[#f0efff] px-2.5 py-0.5 text-xs font-medium text-brand-700">
+                            {post.topic}
+                          </span>
                         </div>
 
-                        <span className="rounded-full bg-[#f0efff] px-2.5 py-0.5 text-xs font-medium text-brand-700">
-                          {post.topic}
-                        </span>
+                        <h2 className="font-display text-lg font-bold leading-snug text-[#1a1c1f]">
+                          {post.title}
+                        </h2>
+
+                        <p className="text-sm leading-relaxed text-[#464555]">
+                          {post.body}
+                        </p>
+
+                        {post.image && (
+                          <div className="h-44 w-full overflow-hidden rounded-xl bg-[#ededf1]">
+                            <img
+                              src={uploadUrl(post.image)}
+                              alt={post.title}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                        )}
                       </div>
 
-                      <h2 className="font-display text-lg font-bold leading-snug text-[#1a1c1f]">
-                        {post.title}
-                      </h2>
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#ededf1] pt-3.5 text-xs">
+                        <div className="flex items-center gap-3">
+                          <span className="inline-flex items-center gap-1.5 font-medium text-[#464555]">
+                            <span
+                              className="material-icons text-[16px] text-[#777587]"
+                              aria-hidden="true"
+                            >
+                              chat_bubble_outline
+                            </span>
+                            {post.comments.length}{" "}
+                            {post.comments.length === 1
+                              ? "comment"
+                              : "comments"}
+                          </span>
 
-                      <p className="text-sm leading-relaxed text-[#464555]">
-                        {post.body}
-                      </p>
-
-                      {post.image && (
-                        <div className="h-44 w-full overflow-hidden rounded-xl bg-[#ededf1]">
-                          <img
-                            src={post.image}
-                            alt={post.title}
-                            className="h-full w-full object-cover"
-                          />
+                          {canManage && (
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(post)}
+                                className="cursor-pointer font-medium text-[#464555] hover:text-brand-600"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeletePost(post)}
+                                className="cursor-pointer font-medium text-[#ba1a1a] hover:underline"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
 
-                    <div className="flex items-center justify-between border-t border-[#ededf1] pt-3.5 text-xs">
-                      <span className="inline-flex items-center gap-1.5 font-medium text-[#464555]">
-                        <span
-                          className="material-icons text-[16px] text-[#777587]"
-                          aria-hidden="true"
+                        <button
+                          type="button"
+                          onClick={() => setActivePostId(post.id)}
+                          className="inline-flex cursor-pointer items-center gap-1 text-sm font-medium text-brand-700 hover:text-brand-600"
                         >
-                          chat_bubble_outline
-                        </span>
-                        {post.comments.length}{" "}
-                        {post.comments.length === 1 ? "comment" : "comments"}
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={() => setActivePostId(post.id)}
-                        className="inline-flex cursor-pointer items-center gap-1 text-sm font-medium text-brand-700 hover:text-brand-600"
-                      >
-                        <span>Join Discussion</span>
-                        <span aria-hidden="true">&rarr;</span>
-                      </button>
-                    </div>
-                  </article>
-                ))}
+                          <span>Join Discussion</span>
+                          <span aria-hidden="true">&rarr;</span>
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
               </section>
             )}
           </div>
@@ -504,7 +589,6 @@ export default function Community() {
         {/* TAB 2: Community Live Chat */}
         {activeTab === "chat" && (
           <section className="overflow-hidden rounded-2xl border border-[#c7c4d8] bg-white">
-            {/* Chat Room Header */}
             <div className="flex items-center justify-between gap-3 px-5 py-4">
               <div className="flex items-center gap-3">
                 <span className="flex size-10 items-center justify-center rounded-xl bg-brand-100 text-brand-700">
@@ -528,7 +612,6 @@ export default function Community() {
               </span>
             </div>
 
-            {/* Guidelines Notice */}
             <div className="flex items-center gap-2 border-y border-[#e2e2e6] bg-[#f3f3f7] px-5 py-3 text-xs text-[#464555]">
               <span
                 className="material-icons text-[16px] text-brand-700"
@@ -543,7 +626,6 @@ export default function Community() {
               </p>
             </div>
 
-            {/* Messages Stream */}
             <div className="flex max-h-[520px] flex-col gap-5 overflow-y-auto p-5 sm:p-6">
               {messages.map((msg) =>
                 msg.isOwn ? (
@@ -595,7 +677,6 @@ export default function Community() {
               )}
             </div>
 
-            {/* Composer */}
             <form
               onSubmit={handleSendChat}
               className="border-t border-[#e2e2e6] bg-white p-4"
@@ -621,23 +702,19 @@ export default function Community() {
                   </span>
                 </button>
               </div>
-              <div className="mt-2 flex items-center justify-between text-[11px] text-[#777587]">
-                <span>Real-time cook room</span>
-                <span>Press Enter to send</span>
-              </div>
             </form>
           </section>
         )}
       </div>
 
-      {/* Start New Discussion Modal */}
-      {createOpen && (
+      {/* Create / Edit Discussion Modal */}
+      {modalOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-post-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4"
-          onClick={() => setCreateOpen(false)}
+          onClick={() => setModalOpen(false)}
         >
           <div
             className="w-full max-w-[540px] overflow-hidden rounded-xl border border-[#c7c4d8] bg-white shadow-xl"
@@ -648,11 +725,11 @@ export default function Community() {
                 id="create-post-title"
                 className="font-display text-lg font-bold text-[#1a1c1f]"
               >
-                Start a New Discussion
+                {editingPost ? "Edit Discussion" : "Start a New Discussion"}
               </h2>
               <button
                 type="button"
-                onClick={() => setCreateOpen(false)}
+                onClick={() => setModalOpen(false)}
                 aria-label="Close modal"
                 className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-[#777587] hover:bg-[#f3f3f7]"
               >
@@ -663,7 +740,7 @@ export default function Community() {
             </div>
 
             <form
-              onSubmit={handleCreatePost}
+              onSubmit={handleSavePost}
               className="flex flex-col gap-4 p-6"
             >
               <div className="flex flex-col gap-1.5">
@@ -677,9 +754,9 @@ export default function Community() {
                   id="new-post-title"
                   type="text"
                   required
-                  value={newPostTitle}
-                  onChange={(e) => setNewPostTitle(e.target.value)}
-                  placeholder="e.g., Best one-pan dinner for busy exam nights?"
+                  value={postTitle}
+                  onChange={(e) => setPostTitle(e.target.value)}
+                  placeholder="e.g., Best one-pan dinner for busy nights?"
                   className="h-11 rounded-lg border border-[#c7c4d8] px-3.5 text-base text-[#1a1c1f] outline-none focus:border-brand-600 sm:text-sm"
                 />
               </div>
@@ -693,8 +770,8 @@ export default function Community() {
                 </label>
                 <select
                   id="new-post-topic"
-                  value={newPostTopic}
-                  onChange={(e) => setNewPostTopic(e.target.value)}
+                  value={postTopic}
+                  onChange={(e) => setPostTopic(e.target.value)}
                   className="h-11 rounded-lg border border-[#c7c4d8] bg-white px-3.5 text-sm text-[#1a1c1f] outline-none focus:border-brand-600"
                 >
                   {TOPICS.map((topic) => (
@@ -716,26 +793,54 @@ export default function Community() {
                   id="new-post-body"
                   rows={4}
                   required
-                  value={newPostBody}
-                  onChange={(e) => setNewPostBody(e.target.value)}
+                  value={postBody}
+                  onChange={(e) => setPostBody(e.target.value)}
                   placeholder="Share your question, tip, or cooking hack..."
                   className="rounded-lg border border-[#c7c4d8] p-3 text-base text-[#1a1c1f] outline-none focus:border-brand-600 sm:text-sm"
                 />
               </div>
 
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="new-post-image"
+                  className="text-sm font-medium text-[#1a1c1f]"
+                >
+                  Attach Photo (optional — JPG, PNG, WebP up to 5 MB)
+                </label>
+                <input
+                  id="new-post-image"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleImagePick}
+                  className="text-xs text-[#464555] file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-600 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-brand-700"
+                />
+                {postPreview && (
+                  <img
+                    src={postPreview}
+                    alt="Attachment preview"
+                    className="mt-1 h-28 w-full rounded-lg object-cover"
+                  />
+                )}
+              </div>
+
               <div className="flex items-center justify-end gap-2.5 pt-2">
                 <button
                   type="button"
-                  onClick={() => setCreateOpen(false)}
+                  onClick={() => setModalOpen(false)}
                   className="h-10 cursor-pointer rounded-lg border border-[#c7c4d8] px-4 text-sm font-medium text-[#464555] hover:bg-[#f3f3f7]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="h-10 cursor-pointer rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700"
+                  disabled={submittingPost}
+                  className="h-10 cursor-pointer rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
                 >
-                  Post Discussion
+                  {submittingPost
+                    ? "Saving..."
+                    : editingPost
+                      ? "Save Changes"
+                      : "Post Discussion"}
                 </button>
               </div>
             </form>
@@ -782,9 +887,7 @@ export default function Community() {
 
             <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-6">
               <div className="flex items-center gap-3">
-                <span
-                  className={`flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${activePost.avatarBg} ${activePost.avatarText}`}
-                >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#e2dfff] text-sm font-semibold text-[#4a3fe5]">
                   {activePost.initials}
                 </span>
                 <div>
@@ -801,7 +904,7 @@ export default function Community() {
 
               {activePost.image && (
                 <img
-                  src={activePost.image}
+                  src={uploadUrl(activePost.image)}
                   alt={activePost.title}
                   className="max-h-60 w-full rounded-xl object-cover"
                 />
@@ -812,22 +915,50 @@ export default function Community() {
                   Replies ({activePost.comments.length})
                 </h3>
 
-                {activePost.comments.map((comment) => (
-                  <div
-                    key={comment.id}
-                    className="rounded-lg border border-[#e2e2e6] bg-[#f9f9fd] p-3.5"
-                  >
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[#1a1c1f]">
-                        {comment.author}
-                      </span>
-                      <span className="text-[#777587]">{comment.timeAgo}</span>
-                    </div>
-                    <p className="mt-1 text-sm text-[#464555]">
-                      {comment.text}
-                    </p>
-                  </div>
-                ))}
+                {activePost.comments.length === 0 ? (
+                  <p className="text-xs text-[#777587]">
+                    No replies yet. Be the first to share your tip!
+                  </p>
+                ) : (
+                  activePost.comments.map((comment) => {
+                    const canDeleteReply =
+                      isAdmin ||
+                      (Boolean(user?.id) &&
+                        (comment.user_id === user.id ||
+                          activePost.user_id === user.id));
+                    return (
+                      <div
+                        key={comment.id}
+                        className="rounded-lg border border-[#e2e2e6] bg-[#f9f9fd] p-3.5"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-[#1a1c1f]">
+                            {comment.author}
+                          </span>
+                          <div className="flex items-center gap-3">
+                            <span className="text-[#777587]">
+                              {comment.timeAgo}
+                            </span>
+                            {canDeleteReply && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleDeleteReply(activePost.id, comment.id)
+                                }
+                                className="cursor-pointer font-medium text-[#ba1a1a] hover:underline"
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        <p className="mt-1 text-sm text-[#464555]">
+                          {comment.text}
+                        </p>
+                      </div>
+                    );
+                  })
+                )}
               </div>
             </div>
 
@@ -844,9 +975,10 @@ export default function Community() {
               />
               <button
                 type="submit"
-                className="h-10 shrink-0 cursor-pointer rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700"
+                disabled={replyBusy}
+                className="h-10 shrink-0 cursor-pointer rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
               >
-                Reply
+                {replyBusy ? "Posting..." : "Reply"}
               </button>
             </form>
           </div>
