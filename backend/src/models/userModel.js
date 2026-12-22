@@ -9,13 +9,25 @@ export async function createUsersTable() {
       password_hash TEXT NOT NULL,
       role VARCHAR(20) NOT NULL DEFAULT 'user'
         CHECK (role IN ('user', 'admin')),
+      avatar_path TEXT,
+      bio TEXT,
+      location VARCHAR(120),
       created_at TIMESTAMP NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMP NOT NULL DEFAULT NOW()
     )
   `);
+
+  await pool.query(
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_path TEXT",
+  );
+  await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT");
+  await pool.query(
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS location VARCHAR(120)",
+  );
 }
 
-const PUBLIC_COLUMNS = "id, full_name, email, role, created_at";
+const PUBLIC_COLUMNS =
+  "id, full_name, email, role, avatar_path, bio, location, created_at";
 
 export async function findByEmail(email) {
   const result = await pool.query("SELECT * FROM users WHERE email = $1", [
@@ -57,12 +69,39 @@ export async function upsertAdmin(fullName, email, passwordHash) {
   );
 }
 
-export async function createUser(fullName, email, passwordHash) {
+export async function createUser(
+  fullName,
+  email,
+  passwordHash,
+  avatarPath = null,
+) {
   const result = await pool.query(
-    `INSERT INTO users (full_name, email, password_hash)
-     VALUES ($1, $2, $3)
+    `INSERT INTO users (full_name, email, password_hash, avatar_path)
+     VALUES ($1, $2, $3, $4)
      RETURNING ${PUBLIC_COLUMNS}`,
-    [fullName, email, passwordHash],
+    [fullName, email, passwordHash, avatarPath],
+  );
+  return result.rows[0];
+}
+
+export async function setAvatar(id, avatarPath) {
+  const result = await pool.query(
+    `UPDATE users
+     SET avatar_path = $1, updated_at = NOW()
+     WHERE id = $2
+     RETURNING ${PUBLIC_COLUMNS}`,
+    [avatarPath, id],
+  );
+  return result.rows[0];
+}
+
+export async function updateUserProfile(id, { fullName, bio, location }) {
+  const result = await pool.query(
+    `UPDATE users
+     SET full_name = $1, bio = $2, location = $3, updated_at = NOW()
+     WHERE id = $4
+     RETURNING ${PUBLIC_COLUMNS}`,
+    [fullName, bio ?? null, location ?? null, id],
   );
   return result.rows[0];
 }
