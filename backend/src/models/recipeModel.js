@@ -4,6 +4,7 @@ export async function createRecipesTable() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS recipes (
       id SERIAL PRIMARY KEY,
+      user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
       title VARCHAR(120) NOT NULL,
       category VARCHAR(40) NOT NULL,
       cook_time VARCHAR(40) NOT NULL,
@@ -13,6 +14,11 @@ export async function createRecipesTable() {
       created_at TIMESTAMP NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMP NOT NULL DEFAULT NOW()
     )
+  `);
+
+  await pool.query(`
+    ALTER TABLE recipes
+    ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id) ON DELETE SET NULL
   `);
 
   await pool.query(`
@@ -82,7 +88,7 @@ export async function findAll({ category, search } = {}) {
 
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
   const result = await pool.query(
-    `SELECT * FROM recipes ${where} ORDER BY id`,
+    `SELECT * FROM recipes ${where} ORDER BY created_at DESC, id DESC`,
     values,
   );
   return result.rows;
@@ -94,6 +100,7 @@ export async function findById(id) {
 }
 
 export async function create({
+  userId = null,
   title,
   category,
   cookTime,
@@ -102,10 +109,10 @@ export async function create({
   imageUrl,
 }) {
   const result = await pool.query(
-    `INSERT INTO recipes (title, category, cook_time, description, author_name, image_url)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO recipes (user_id, title, category, cook_time, description, author_name, image_url)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING *`,
-    [title, category, cookTime, description, authorName, imageUrl],
+    [userId, title, category, cookTime, description, authorName, imageUrl],
   );
   return result.rows[0];
 }
