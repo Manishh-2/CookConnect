@@ -1,9 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Card from "../ui/Card";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
 import Alert from "../ui/Alert";
 import { RECIPE_CATEGORIES, validateRecipe } from "../../utils/validators";
+import { uploadUrl } from "../../utils/urls";
+
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 const IMAGE_OPTIONS = [
   { label: "Auto (match category)", value: "" },
@@ -28,9 +32,17 @@ export default function RecipeForm({
     description: initial?.description ?? "",
     imageUrl: initial?.image_url ?? "",
   });
+  const [imageFile, setImageFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -38,6 +50,32 @@ export default function RecipeForm({
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: undefined }));
     }
+  }
+
+  function handleFileChange(e) {
+    const chosen = e.target.files?.[0];
+    if (!chosen) {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setImageFile(null);
+      setPreviewUrl("");
+      return;
+    }
+
+    if (!ALLOWED_TYPES.includes(chosen.type)) {
+      setServerError("Recipe photo must be a JPG, PNG, or WebP image.");
+      e.target.value = "";
+      return;
+    }
+    if (chosen.size > MAX_IMAGE_SIZE) {
+      setServerError("Recipe photo must be smaller than 5 MB.");
+      e.target.value = "";
+      return;
+    }
+
+    setServerError("");
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setImageFile(chosen);
+    setPreviewUrl(URL.createObjectURL(chosen));
   }
 
   async function handleSubmit(e) {
@@ -49,19 +87,31 @@ export default function RecipeForm({
 
     setSubmitting(true);
     try {
-      await onSubmit({
-        title: form.title.trim(),
-        category: form.category,
-        cookTime: form.cookTime.trim(),
-        description: form.description.trim(),
-        imageUrl: form.imageUrl.trim(),
-      });
+      if (imageFile) {
+        const payload = new FormData();
+        payload.append("title", form.title.trim());
+        payload.append("category", form.category);
+        payload.append("cookTime", form.cookTime.trim());
+        payload.append("description", form.description.trim());
+        payload.append("image", imageFile);
+        await onSubmit(payload);
+      } else {
+        await onSubmit({
+          title: form.title.trim(),
+          category: form.category,
+          cookTime: form.cookTime.trim(),
+          description: form.description.trim(),
+          imageUrl: form.imageUrl.trim(),
+        });
+      }
     } catch (error) {
       setServerError(error.message);
     } finally {
       setSubmitting(false);
     }
   }
+
+  const displayedPreview = previewUrl || uploadUrl(form.imageUrl);
 
   return (
     <Card className="p-6">
@@ -133,14 +183,19 @@ export default function RecipeForm({
               htmlFor="recipe-image"
               className="text-sm font-medium text-[#1a1c1f]"
             >
-              Cover Image
+              Preset Cover Image
             </label>
             <select
               id="recipe-image"
               name="imageUrl"
-              value={form.imageUrl}
+              value={
+                IMAGE_OPTIONS.some((o) => o.value === form.imageUrl)
+                  ? form.imageUrl
+                  : ""
+              }
               onChange={handleChange}
-              className="h-11 w-full rounded-lg border border-[#c7c4d8] bg-white px-3.5 text-sm text-[#1a1c1f] outline-none transition-colors focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
+              disabled={Boolean(imageFile)}
+              className="h-11 w-full rounded-lg border border-[#c7c4d8] bg-white px-3.5 text-sm text-[#1a1c1f] outline-none transition-colors focus:border-brand-600 focus:ring-2 focus:ring-brand-100 disabled:bg-[#f3f3f7] disabled:text-[#777587]"
             >
               {IMAGE_OPTIONS.map((option) => (
                 <option key={option.label} value={option.value}>
@@ -148,6 +203,34 @@ export default function RecipeForm({
                 </option>
               ))}
             </select>
+          </div>
+        </div>
+
+        {/* Real File Upload for Dish Photo */}
+        <div className="flex flex-col gap-2 rounded-xl border border-[#e3e1eb] bg-[#f9f9fb] p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            {displayedPreview && (
+              <img
+                src={displayedPreview}
+                alt="Recipe cover preview"
+                className="h-16 w-24 shrink-0 rounded-lg border border-[#dddce8] object-cover"
+              />
+            )}
+            <div className="min-w-0 flex-1">
+              <label
+                htmlFor="recipe-file-upload"
+                className="block text-sm font-medium text-[#1a1c1f]"
+              >
+                Upload Custom Dish Photo (JPG, PNG, WebP — max 5 MB)
+              </label>
+              <input
+                id="recipe-file-upload"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleFileChange}
+                className="mt-1.5 block w-full text-xs text-[#464555] file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-600 file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-brand-700"
+              />
+            </div>
           </div>
         </div>
 
