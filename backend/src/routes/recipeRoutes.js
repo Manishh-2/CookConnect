@@ -6,15 +6,16 @@ import {
   updateRecipe,
   deleteRecipe,
 } from "../controllers/recipeController.js";
-import { requireRole } from "../middleware/authMiddleware.js";
+import { uploadRecipeImage } from "../middleware/upload.js";
+import { checkFileSignature } from "../middleware/checkFileSignature.js";
 
 const router = Router();
 
 router.get("/", getRecipes);
 router.get("/:id", getRecipeById);
 
-router.post("/", createRecipe);
-router.put("/:id", requireRole("admin"), updateRecipe);
-router.delete("/:id", requireRole("admin"), deleteRecipe);
+router.post("/", uploadRecipeImage, checkFileSignature, createRecipe);
+router.put("/:id", uploadRecipeImage, checkFileSignature, updateRecipe);
+router.delete("/:id", deleteRecipe);
 
 export default router;
