@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Alert from "../components/ui/Alert";
 import { createRecipe } from "../api/recipes";
 import { RECIPE_CATEGORIES, validateRecipe } from "../utils/validators";
+
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 const DIETARY_TAGS = [
   "Vegetarian",
@@ -33,7 +36,14 @@ export default function ShareRecipe() {
   const [servings, setServings] = useState("2 servings");
   const [difficulty, setDifficulty] = useState("Easy");
   const [imageUrl, setImageUrl] = useState("");
+  const [imageFile, setImageFile] = useState(null);
   const [localPreview, setLocalPreview] = useState("");
+
+  useEffect(() => {
+    return () => {
+      if (localPreview) URL.revokeObjectURL(localPreview);
+    };
+  }, [localPreview]);
 
   const [ingredients, setIngredients] = useState([
     { id: 1, amount: "200g", name: "Penne Pasta" },
@@ -110,6 +120,19 @@ export default function ShareRecipe() {
   function handleFileChange(e) {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setServerError("Recipe photo must be a JPG, PNG, or WebP image.");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > MAX_IMAGE_SIZE) {
+      setServerError("Recipe photo must be smaller than 5 MB.");
+      e.target.value = "";
+      return;
+    }
+    setServerError("");
+    if (localPreview) URL.revokeObjectURL(localPreview);
+    setImageFile(file);
     setLocalPreview(URL.createObjectURL(file));
   }
 
@@ -134,13 +157,24 @@ export default function ShareRecipe() {
 
     setSubmitting(true);
     try {
-      const created = await createRecipe({
-        title: title.trim(),
-        category,
-        cookTime: cookTime.trim(),
-        description: description.trim(),
-        imageUrl: imageUrl.trim(),
-      });
+      let created;
+      if (imageFile) {
+        const payload = new FormData();
+        payload.append("title", title.trim());
+        payload.append("category", category);
+        payload.append("cookTime", cookTime.trim());
+        payload.append("description", description.trim());
+        payload.append("image", imageFile);
+        created = await createRecipe(payload);
+      } else {
+        created = await createRecipe({
+          title: title.trim(),
+          category,
+          cookTime: cookTime.trim(),
+          description: description.trim(),
+          imageUrl: imageUrl.trim(),
+        });
+      }
       navigate(`/recipes/${created.id}`);
     } catch (error) {
       setServerError(error.message);
