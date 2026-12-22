@@ -1,13 +1,16 @@
 import "dotenv/config";
+import path from "node:path";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import { UPLOAD_ROOT } from "./src/config/paths.js";
 import { logger } from "./src/middleware/logger.js";
 import { notFound } from "./src/middleware/notFound.js";
 import { errorHandler } from "./src/middleware/errorHandler.js";
 import { initDb } from "./src/config/initDb.js";
 import { requireAuth, requireRole } from "./src/middleware/authMiddleware.js";
 import authRoutes from "./src/routes/authRoutes.js";
+import profileRoutes from "./src/routes/profileRoutes.js";
 import recipeRoutes from "./src/routes/recipeRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
 
@@ -23,6 +26,18 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 app.use(logger);
+app.use(
+  "/uploads/avatars",
+  express.static(path.join(UPLOAD_ROOT, "avatars"), { maxAge: "7d" }),
+);
+app.use(
+  "/uploads/recipes",
+  express.static(path.join(UPLOAD_ROOT, "recipes"), { maxAge: "7d" }),
+);
+app.use(
+  "/uploads/community",
+  express.static(path.join(UPLOAD_ROOT, "community"), { maxAge: "7d" }),
+);
 
 app.get("/", (req, res) => {
   res.send("CookConnect backend is running");
@@ -36,6 +51,7 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/profile", requireAuth, profileRoutes);
 app.use("/api/recipes", requireAuth, recipeRoutes);
 app.use("/api/admin", requireAuth, requireRole("admin"), adminRoutes);
 
