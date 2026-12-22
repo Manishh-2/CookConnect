@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthCard from "../components/auth/AuthCard";
 import Alert from "../components/ui/Alert";
@@ -7,6 +7,9 @@ import PasswordInput from "../components/ui/PasswordInput";
 import Button from "../components/ui/Button";
 import { useAuth } from "../hooks/useAuth";
 import { validateRegister } from "../utils/validators";
+
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
 
 const signUpHighlights = [
   { icon: "restaurant_menu", text: "Share your signature dishes" },
@@ -17,15 +20,25 @@ const signUpHighlights = [
 export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const fileInputRef = useRef(null);
+
   const [form, setForm] = useState({
     name: "",
     email: "",
     password: "",
     confirmPassword: "",
   });
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState("");
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    };
+  }, [avatarPreview]);
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -35,21 +48,60 @@ export default function Register() {
     }
   }
 
+  function handleAvatarChange(e) {
+    const chosen = e.target.files?.[0];
+    if (!chosen) {
+      if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+      setAvatarFile(null);
+      setAvatarPreview("");
+      return;
+    }
+
+    if (!ALLOWED_TYPES.includes(chosen.type)) {
+      setErrors((prev) => ({
+        ...prev,
+        avatar: "Please upload a JPG, PNG, or WebP image",
+      }));
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
+    if (chosen.size > MAX_AVATAR_SIZE) {
+      setErrors((prev) => ({
+        ...prev,
+        avatar: "Profile picture must be smaller than 2 MB",
+      }));
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
+    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    setAvatarFile(chosen);
+    setAvatarPreview(URL.createObjectURL(chosen));
+    setErrors((prev) => ({ ...prev, avatar: undefined }));
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setServerError("");
+
     const nextErrors = validateRegister(form);
+    if (!avatarFile) {
+      nextErrors.avatar = "Profile picture is required to create an account";
+    }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
     setSubmitting(true);
     try {
-      await register({
-        fullName: form.name.trim(),
-        email: form.email.trim(),
-        password: form.password,
-        confirmPassword: form.confirmPassword,
-      });
+      const payload = new FormData();
+      payload.append("fullName", form.name.trim());
+      payload.append("email", form.email.trim());
+      payload.append("password", form.password);
+      payload.append("confirmPassword", form.confirmPassword);
+      payload.append("avatar", avatarFile);
+
+      await register(payload);
       navigate("/login", { state: { registered: true } });
     } catch (error) {
       setServerError(error.message);
@@ -101,6 +153,56 @@ export default function Register() {
     >
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <Alert>{serverError}</Alert>
+
+        {/* Mandatory Profile Picture Picker */}
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium text-[#1a1c1f]">
+            Profile Picture <span className="text-[#ba1a1a]">*</span>
+          </span>
+          <div className="flex items-center gap-3.5 rounded-xl border border-[#c7c4d8] bg-[#f9f9fb] p-3">
+            {avatarPreview ? (
+              <img
+                src={avatarPreview}
+                alt="Selected profile preview"
+                className="size-14 shrink-0 rounded-full object-cover ring-2 ring-brand-600"
+              />
+            ) : (
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
+                <span className="material-icons text-[26px]" aria-hidden="true">
+                  add_a_photo
+                </span>
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <input
+                ref={fileInputRef}
+                id="register-avatar"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleAvatarChange}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#c7c4d8] bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 transition-colors hover:border-brand-600 hover:bg-[#f6f5ff]"
+              >
+                <span className="material-icons text-[16px]" aria-hidden="true">
+                  upload
+                </span>
+                <span>{avatarFile ? "Change Photo" : "Upload Photo"}</span>
+              </button>
+              <p className="mt-1 truncate text-xs text-[#777587]">
+                {avatarFile
+                  ? avatarFile.name
+                  : "Required: JPG, PNG, or WebP (max 2 MB)"}
+              </p>
+            </div>
+          </div>
+          {errors.avatar && (
+            <p className="text-xs font-medium text-[#ba1a1a]">{errors.avatar}</p>
+          )}
+        </div>
 
         <Input
           id="name"
