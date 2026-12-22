@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Button from "../ui/Button";
+import { uploadUrl } from "../../utils/urls";
 
 export default function RecipeCard({ recipe, canManage, onEdit, onDelete }) {
   const [confirming, setConfirming] = useState(false);
@@ -18,8 +19,10 @@ export default function RecipeCard({ recipe, canManage, onEdit, onDelete }) {
         className="relative block h-48 w-full overflow-hidden bg-[#ededf1]"
       >
         <img
-          src={recipe.image_url || "/images/recipe-pasta.png"}
+          src={uploadUrl(recipe.image_url) || "/images/recipe-pasta.png"}
           alt={recipe.title}
+          loading="lazy"
+          decoding="async"
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
         />
         <span className="absolute top-3 left-3 rounded-full border border-[#dddce8] bg-white px-2.5 py-0.5 text-xs font-medium text-brand-800">
