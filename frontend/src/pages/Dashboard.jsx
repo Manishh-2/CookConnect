@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Card from "../components/ui/Card";
 import Alert from "../components/ui/Alert";
+import Avatar from "../components/ui/Avatar";
 import Button from "../components/ui/Button";
 import { useAuth } from "../hooks/useAuth";
 import { api } from "../api/client";
@@ -26,7 +27,6 @@ export default function Dashboard() {
   }
 
   const displayName = profile?.full_name || user?.full_name || "Chef";
-  const initial = displayName.charAt(0).toUpperCase();
   const memberSince = profile?.created_at
     ? new Date(profile.created_at).toLocaleDateString()
     : null;
@@ -37,9 +37,7 @@ export default function Dashboard() {
         {/* Welcome Banner */}
         <section className="flex flex-col justify-between gap-6 border-b border-[#ededf1] pb-8 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
-            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-600 font-display text-2xl font-bold text-white">
-              {initial}
-            </span>
+            <Avatar user={profile || user} size="md" className="size-14" />
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-[#c7c4d8] bg-[#f3f3f7] px-3 py-0.5">
                 <span className="text-xs font-medium text-brand-800">
