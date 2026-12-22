@@ -1,15 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Alert from "../components/ui/Alert";
+import Avatar from "../components/ui/Avatar";
+import AvatarUploader from "../components/profile/AvatarUploader";
 import { useAuth } from "../hooks/useAuth";
-
-function getInitials(name = "Admin") {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return name.slice(0, 2).toUpperCase() || "AD";
-}
 
 function formatLongDate(dateString) {
   if (!dateString) return "Recently joined";
@@ -37,7 +31,6 @@ export default function AdminProfile() {
 
   const displayName = user?.full_name || "Admin";
   const email = user?.email || "admin@cookconnect.com";
-  const initials = getInitials(displayName);
   const adminId = `CC-ADM-${String(user?.id || 1).padStart(4, "0")}`;
   const joinedDate = formatLongDate(user?.created_at);
 
@@ -113,9 +106,11 @@ export default function AdminProfile() {
             {/* Identity Header */}
             <div className="-mt-8 flex flex-col justify-between gap-4 border-b border-[#e2e2e6] pb-6 sm:flex-row sm:items-end">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-                <div className="flex size-24 shrink-0 items-center justify-center rounded-2xl border-4 border-white bg-brand-700 font-display text-4xl font-bold text-white shadow-sm">
-                  {initials}
-                </div>
+                <Avatar
+                  user={user}
+                  size="lg"
+                  className="rounded-2xl border-4 border-white shadow-sm"
+                />
 
                 <div className="flex flex-col gap-1.5">
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -375,6 +370,24 @@ export default function AdminProfile() {
               </div>
             </form>
           </div>
+        </section>
+
+        {/* Optional Admin Profile Picture Card */}
+        <section className="grid grid-cols-1 items-center gap-6 rounded-2xl border border-[#c7c4d8] bg-white p-6 sm:p-8 lg:grid-cols-[1fr_340px]">
+          <div className="flex flex-col gap-2">
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#f3f3f7] px-3 py-0.5 text-xs font-medium text-[#4a3fe5]">
+              Optional for Administrators
+            </span>
+            <h2 className="font-display text-xl font-semibold text-[#1a1c1f]">
+              Admin Profile Picture
+            </h2>
+            <p className="max-w-xl text-sm leading-relaxed text-[#464555]">
+              Regular CookConnect users must maintain a profile picture, while
+              administrators can optionally upload or remove a profile photo at
+              any time.
+            </p>
+          </div>
+          <AvatarUploader />
         </section>
       </div>
     </div>
