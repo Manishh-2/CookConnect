@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import Avatar from "../ui/Avatar";
 import { useAuth } from "../../hooks/useAuth";
 
 const adminNavLinks = [
@@ -9,14 +10,6 @@ const adminNavLinks = [
   { label: "Community", to: "/admin/community", icon: "forum" },
   { label: "Moderation", to: "/admin/moderation", icon: "shield" },
 ];
-
-function getInitials(name = "Admin") {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return name.slice(0, 2).toUpperCase() || "AD";
-}
 
 export default function AdminNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -44,7 +37,6 @@ export default function AdminNavbar() {
   }
 
   const displayName = user?.full_name || "Admin";
-  const initials = getInitials(displayName);
 
   function isLinkActive(link) {
     if (link.exact) return pathname === link.to;
@@ -103,9 +95,7 @@ export default function AdminNavbar() {
             aria-expanded={menuOpen}
             className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-[#e2e2e6] bg-white px-3 py-1.5 transition-colors hover:border-[#c7c4d8]"
           >
-            <span className="flex size-8 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
-              {initials}
-            </span>
+            <Avatar user={user} size="sm" />
             <span className="text-[15px] font-medium text-[#1a1c1f]">
               {displayName}
             </span>
