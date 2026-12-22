@@ -45,7 +45,7 @@ export default function AdminNavbar() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#e2e2e6] bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-[76px] w-full max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10">
+      <div className="mx-auto flex h-[76px] w-full max-w-[1600px] items-center justify-between px-4 sm:px-6 lg:px-10 2xl:max-w-[1760px]">
         {/* CookConnect Logo */}
         <Link to="/admin" className="flex shrink-0 items-center">
           <img
