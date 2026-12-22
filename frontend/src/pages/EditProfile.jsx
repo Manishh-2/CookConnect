@@ -1,8 +1,10 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Alert from "../components/ui/Alert";
+import AvatarUploader from "../components/profile/AvatarUploader";
 import { useAuth } from "../hooks/useAuth";
 import { changePassword } from "../api/auth";
+import { updateProfile } from "../api/profile";
 import { validateChangePassword } from "../utils/validators";
 
 const DEFAULT_BIO =
@@ -63,23 +65,21 @@ function loadSavedProfile(user) {
 }
 
 export default function EditProfile() {
-  const { user, isAdmin, logout } = useAuth();
+  const { user, isAdmin, logout, updateUser } = useAuth();
   const navigate = useNavigate();
-  const fileInputRef = useRef(null);
 
   const initialSaved = loadSavedProfile(user);
 
   const [fullName, setFullName] = useState(
-    initialSaved.fullName || user?.full_name || user?.name || "Manish Maharjan",
+    user?.full_name || initialSaved.fullName || user?.name || "Manish Maharjan",
   );
   const [email, setEmail] = useState(
-    initialSaved.email || user?.email || "manish.m@campus.edu",
+    user?.email || initialSaved.email || "manish.m@campus.edu",
   );
   const [location, setLocation] = useState(
-    initialSaved.location || DEFAULT_LOCATION,
+    user?.location || initialSaved.location || DEFAULT_LOCATION,
   );
-  const [bio, setBio] = useState(initialSaved.bio || DEFAULT_BIO);
-  const [avatarUrl, setAvatarUrl] = useState(initialSaved.avatarUrl || "");
+  const [bio, setBio] = useState(user?.bio || initialSaved.bio || DEFAULT_BIO);
   const [selectedTags, setSelectedTags] = useState(
     Array.isArray(initialSaved.tags)
       ? initialSaved.tags
@@ -91,6 +91,7 @@ export default function EditProfile() {
       : DEFAULT_APPLIANCES,
   );
 
+  const [savingProfile, setSavingProfile] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [saveError, setSaveError] = useState("");
 
@@ -111,8 +112,6 @@ export default function EditProfile() {
   const [passwordSuccess, setPasswordSuccess] = useState("");
   const [passwordSubmitting, setPasswordSubmitting] = useState(false);
 
-  const initial = fullName.trim().charAt(0).toUpperCase() || "M";
-
   function toggleTag(id) {
     setSelectedTags((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
@@ -125,33 +124,7 @@ export default function EditProfile() {
     );
   }
 
-  function handleAvatarPick(event) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      setSaveError("Please select an image smaller than 2 MB.");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setAvatarUrl(reader.result);
-        setSaveError("");
-        setSaveMessage("Avatar updated! Click Save Changes to keep it.");
-      }
-    };
-    reader.readAsDataURL(file);
-  }
-
-  function handleRemovePhoto() {
-    setAvatarUrl("");
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
-    setSaveMessage("Avatar photo removed. Click Save Changes to apply.");
-  }
-
-  function handleSaveProfile(event) {
+  async function handleSaveProfile(event) {
     event.preventDefault();
     setSaveError("");
     setSaveMessage("");
@@ -165,25 +138,35 @@ export default function EditProfile() {
       return;
     }
 
+    setSavingProfile(true);
     try {
-      const payload = {
+      const data = await updateProfile({
+        fullName: fullName.trim(),
+        bio: bio.trim(),
+        location: location.trim(),
+      });
+      if (data?.user) {
+        updateUser(data.user);
+      }
+
+      const prefs = {
         fullName: fullName.trim(),
         email: email.trim(),
         location: location.trim(),
         bio: bio.trim(),
-        avatarUrl,
         tags: selectedTags,
         appliances: selectedAppliances,
         updatedAt: new Date().toISOString(),
       };
-      localStorage.setItem(getProfileStorageKey(user), JSON.stringify(payload));
+      localStorage.setItem(getProfileStorageKey(user), JSON.stringify(prefs));
       setSaveMessage(
-        "Profile changes saved! Your updates are live across your profile.",
+        data?.message ||
+          "Profile changes saved! Your updates are live across your profile.",
       );
-    } catch {
-      setSaveError(
-        "Could not store profile photo locally (image may be too large). Try removing the photo or using a smaller image.",
-      );
+    } catch (err) {
+      setSaveError(err.message || "Could not save profile changes.");
+    } finally {
+      setSavingProfile(false);
     }
   }
 
@@ -284,7 +267,7 @@ export default function EditProfile() {
           </p>
         </div>
 
-        {saveMessage && <Alert variant="success">{saveMessage}</Alert>}
+        {saveMessage && <Alert type="success">{saveMessage}</Alert>}
         {saveError && <Alert>{saveError}</Alert>}
 
         {/* Two-Column Content */}
@@ -296,76 +279,7 @@ export default function EditProfile() {
               <h2 className="font-display text-base font-semibold text-[#1a1c1f]">
                 Profile Photo
               </h2>
-
-              <div className="flex flex-col items-center gap-5">
-                <div className="relative size-28">
-                  {avatarUrl ? (
-                    <img
-                      src={avatarUrl}
-                      alt={fullName}
-                      className="size-28 rounded-full border border-[#e3e1eb] object-cover"
-                    />
-                  ) : (
-                    <div className="flex size-28 items-center justify-center rounded-full bg-[#645cff] font-display text-3xl font-bold text-white">
-                      {initial}
-                    </div>
-                  )}
-                  <span
-                    className="absolute top-2 -right-0.5 flex size-8 items-center justify-center rounded-full border border-[#e9e7ef] bg-white text-[#4a3fe5] shadow-xs"
-                    title="Verified account"
-                  >
-                    <span
-                      className="material-icons text-[18px]"
-                      aria-hidden="true"
-                    >
-                      verified
-                    </span>
-                  </span>
-                </div>
-
-                <p className="text-center text-xs font-medium text-[#464555]">
-                  Visible on your recipes, forum posts, and cook reviews.
-                </p>
-
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleAvatarPick}
-                  className="hidden"
-                />
-
-                <div className="flex w-full flex-col gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#c7c4d8] bg-white px-4 text-sm font-medium text-[#4a3fe5] transition-colors hover:border-[#4a3fe5] hover:bg-[#f6f5ff]"
-                  >
-                    <span>Change Avatar</span>
-                    <span
-                      className="material-icons text-[18px]"
-                      aria-hidden="true"
-                    >
-                      photo_camera
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleRemovePhoto}
-                    disabled={!avatarUrl}
-                    className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg px-4 text-xs font-medium text-[#464555] transition-colors hover:bg-[#f3f3f7] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <span>Remove Photo</span>
-                    <span
-                      className="material-icons text-[16px]"
-                      aria-hidden="true"
-                    >
-                      delete
-                    </span>
-                  </button>
-                </div>
-              </div>
+              <AvatarUploader />
             </section>
 
             {/* Verified Student Credentials Card */}
@@ -709,9 +623,10 @@ export default function EditProfile() {
                 </Link>
                 <button
                   type="submit"
-                  className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#645cff] px-6 text-sm font-medium text-white transition-colors hover:bg-[#4a3fe5]"
+                  disabled={savingProfile}
+                  className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#645cff] px-6 text-sm font-medium text-white transition-colors hover:bg-[#4a3fe5] disabled:opacity-60"
                 >
-                  <span>Save Changes</span>
+                  <span>{savingProfile ? "Saving..." : "Save Changes"}</span>
                   <span
                     className="material-icons text-[18px]"
                     aria-hidden="true"
@@ -768,7 +683,7 @@ export default function EditProfile() {
             >
               {passwordServerError && <Alert>{passwordServerError}</Alert>}
               {passwordSuccess && (
-                <Alert variant="success">{passwordSuccess}</Alert>
+                <Alert type="success">{passwordSuccess}</Alert>
               )}
 
               {/* Current Password */}
