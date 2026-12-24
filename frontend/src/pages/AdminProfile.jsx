@@ -51,7 +51,7 @@ export default function AdminProfile() {
 
   async function handleLogout() {
     await logout();
-    navigate("/login");
+    navigate("/login", { replace: true, state: null });
   }
 
   return (
