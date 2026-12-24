@@ -15,6 +15,18 @@ function parseMinutes(cookTime = "") {
   return match ? Number(match[0]) : null;
 }
 
+function parseSearchTerms(raw = "") {
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) return [];
+  if (trimmed.includes(",")) {
+    return trimmed
+      .split(",")
+      .map((term) => term.trim())
+      .filter(Boolean);
+  }
+  return trimmed.split(/\s+/).filter(Boolean);
+}
+
 export default function Recipes() {
   const { user, isAdmin } = useAuth();
   const [recipes, setRecipes] = useState([]);
@@ -28,9 +40,19 @@ export default function Recipes() {
   const [editing, setEditing] = useState(null);
   const debouncedSearch = useDebounce(search, 250);
 
+  const searchTerms = useMemo(
+    () => parseSearchTerms(debouncedSearch),
+    [debouncedSearch],
+  );
+  const isMultiTermSearch =
+    debouncedSearch.includes(",") || searchTerms.length > 1;
+
   useEffect(() => {
     let ignore = false;
-    getRecipes({ search: debouncedSearch.trim(), category })
+    getRecipes({
+      search: isMultiTermSearch ? "" : debouncedSearch.trim(),
+      category,
+    })
       .then((data) => {
         if (ignore) return;
         setRecipes(Array.isArray(data) ? data : []);
@@ -46,10 +68,16 @@ export default function Recipes() {
     return () => {
       ignore = true;
     };
-  }, [debouncedSearch, category]);
+  }, [debouncedSearch, isMultiTermSearch, category]);
 
   const filteredRecipes = useMemo(() => {
     return recipes.filter((recipe) => {
+      if (isMultiTermSearch && searchTerms.length > 0) {
+        const haystack =
+          `${recipe.title} ${recipe.description} ${recipe.category} ${recipe.author_name || ""}`.toLowerCase();
+        const matchesTerm = searchTerms.some((term) => haystack.includes(term));
+        if (!matchesTerm) return false;
+      }
       if (timeFilter === "any") return true;
       const mins = parseMinutes(recipe.cook_time);
       if (mins === null) return true;
@@ -58,7 +86,7 @@ export default function Recipes() {
       if (timeFilter === "over30") return mins > 30;
       return true;
     });
-  }, [recipes, timeFilter]);
+  }, [recipes, isMultiTermSearch, searchTerms, timeFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRecipes.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -122,7 +150,7 @@ export default function Recipes() {
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Search by recipe title or ingredients..."
+                placeholder="Search recipes or ingredients you have (e.g. garlic, pasta, chickpeas)..."
                 className="h-11 w-full rounded-lg border border-[#c7c4d8] bg-white pr-4 pl-10 text-base text-[#1a1c1f] outline-none placeholder:text-[#8c8d8f] focus:border-brand-600 focus:ring-2 focus:ring-brand-100 sm:text-sm"
               />
             </div>
