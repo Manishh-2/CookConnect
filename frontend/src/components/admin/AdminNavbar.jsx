@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Avatar from "../ui/Avatar";
+import Logo from "../ui/Logo";
 import { useAuth } from "../../hooks/useAuth";
 
 const adminNavLinks = [
@@ -47,12 +48,8 @@ export default function AdminNavbar() {
     <header className="sticky top-0 z-30 border-b border-[#e2e2e6] bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-[76px] w-full max-w-[1600px] items-center justify-between px-4 sm:px-6 lg:px-10 2xl:max-w-[1760px]">
         {/* CookConnect Logo */}
-        <Link to="/admin" className="flex shrink-0 items-center">
-          <img
-            src="/images/cookconnect-logo.png"
-            alt="CookConnect Admin"
-            className="h-9 w-auto object-contain"
-          />
+        <Link to="/admin" className="flex shrink-0 items-center" aria-label="CookConnect Admin">
+          <Logo subtitle="ADMIN PORTAL" />
         </Link>
 
         {/* Center Admin Navigation */}

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import Footer from "../layout/Footer";
+import Logo from "../ui/Logo";
 
 export default function AuthCard({
   title,
@@ -14,12 +15,8 @@ export default function AuthCard({
       {/* Compact Mobile/Tablet Brand Bar (below lg) */}
       <header className="border-b border-[#e9e7ef] bg-white/95 backdrop-blur lg:hidden">
         <div className="mx-auto flex h-16 max-w-lg items-center justify-center px-4 sm:px-6">
-          <Link to="/" className="inline-flex items-center">
-            <img
-              src="/images/cookconnect-logo.png"
-              alt="CookConnect"
-              className="h-8 w-auto object-contain sm:h-9"
-            />
+          <Link to="/" className="inline-flex items-center" aria-label="CookConnect Home">
+            <Logo size="sm" />
           </Link>
         </div>
       </header>
@@ -38,12 +35,8 @@ export default function AuthCard({
           />
 
           <div className="relative z-10 mx-auto flex w-full max-w-[520px] flex-col gap-5 xl:gap-6">
-            <Link to="/" className="inline-flex w-fit items-center">
-              <img
-                src="/images/cookconnect-logo.png"
-                alt="CookConnect"
-                className="h-10 w-auto object-contain"
-              />
+            <Link to="/" className="inline-flex w-fit items-center" aria-label="CookConnect Home">
+              <Logo size="lg" />
             </Link>
 
             <div className="flex flex-col gap-2.5">
