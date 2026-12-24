@@ -28,8 +28,6 @@ export default function Navbar() {
   const navigate = useNavigate();
   const { user, isAdmin, logout } = useAuth();
 
-  const inAdminView = isAdmin && pathname.startsWith("/admin");
-
   useEffect(() => {
     function handleOutsideClick(event) {
       if (menuRef.current && !menuRef.current.contains(event.target)) {
@@ -41,10 +39,11 @@ export default function Navbar() {
   }, []);
 
   async function handleLogout() {
+    const wasAdmin = isAdmin;
     await logout();
     setAccountOpen(false);
     setMobileOpen(false);
-    navigate(inAdminView ? "/login" : "/");
+    navigate(wasAdmin ? "/login" : "/", { replace: true, state: null });
   }
 
   function isLinkActive(link) {
@@ -53,23 +52,23 @@ export default function Navbar() {
   }
 
   const displayName = user?.full_name || user?.name || (isAdmin ? "Admin" : "Chef");
-  const activeLinks = inAdminView ? adminNavLinks : userNavLinks;
+  const activeLinks = isAdmin ? adminNavLinks : userNavLinks;
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#eeedf3] bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-[76px] w-full max-w-[1600px] items-center justify-between px-4 sm:px-6 lg:px-10 2xl:max-w-[1760px]">
         {/* Unified Brand Logo */}
         <Link
-          to={inAdminView ? "/admin" : "/"}
+          to={isAdmin ? "/admin" : "/"}
           className="flex shrink-0 items-center"
-          aria-label={inAdminView ? "CookConnect Admin" : "CookConnect Home"}
+          aria-label={isAdmin ? "CookConnect Admin" : "CookConnect Home"}
         >
-          <Logo subtitle={inAdminView ? "ADMIN PORTAL" : "RECIPE COMMUNITY"} />
+          <Logo subtitle={isAdmin ? "ADMIN PORTAL" : "RECIPE COMMUNITY"} />
         </Link>
 
         {/* Center Navigation (adapts by isAdmin) */}
         <nav
-          aria-label={inAdminView ? "Admin navigation" : "Main navigation"}
+          aria-label={isAdmin ? "Admin navigation" : "Main navigation"}
           className="hidden items-center gap-7 md:flex"
         >
           {activeLinks.map((link) => {
@@ -100,19 +99,7 @@ export default function Navbar() {
             );
           })}
 
-          {!inAdminView && isAdmin && (
-            <Link
-              to="/admin"
-              className="relative flex items-center gap-1.5 py-1 text-[15px] font-medium text-[#464555] transition-colors hover:text-brand-600"
-            >
-              <span className="material-icons text-[18px]" aria-hidden="true">
-                admin_panel_settings
-              </span>
-              <span>Admin Portal</span>
-            </Link>
-          )}
-
-          {!inAdminView && (
+          {!isAdmin && (
             <Link
               to="/recipes"
               className="flex items-center gap-1.5 py-1 text-[15px] font-medium text-[#464555] transition-colors hover:text-brand-600"
@@ -154,10 +141,24 @@ export default function Navbar() {
 
               {accountOpen && (
                 <div className="absolute right-0 mt-2 w-52 rounded-xl border border-[#e9e7ef] bg-white p-1.5 shadow-lg">
-                  {isAdmin && (
+                  {isAdmin ? (
+                    <Link
+                      to="/admin/profile"
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#1a1c1f] transition-colors hover:bg-[#f3f3f7] hover:text-brand-600"
+                    >
+                      <span
+                        className="material-icons text-[18px]"
+                        aria-hidden="true"
+                      >
+                        manage_accounts
+                      </span>
+                      Admin Profile
+                    </Link>
+                  ) : (
                     <>
                       <Link
-                        to="/admin"
+                        to="/profile"
                         onClick={() => setAccountOpen(false)}
                         className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#1a1c1f] transition-colors hover:bg-[#f3f3f7] hover:text-brand-600"
                       >
@@ -165,12 +166,12 @@ export default function Navbar() {
                           className="material-icons text-[18px]"
                           aria-hidden="true"
                         >
-                          admin_panel_settings
+                          person
                         </span>
-                        Admin Dashboard
+                        My Profile
                       </Link>
                       <Link
-                        to="/admin/profile"
+                        to="/dashboard"
                         onClick={() => setAccountOpen(false)}
                         className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#1a1c1f] transition-colors hover:bg-[#f3f3f7] hover:text-brand-600"
                       >
@@ -178,53 +179,25 @@ export default function Navbar() {
                           className="material-icons text-[18px]"
                           aria-hidden="true"
                         >
-                          manage_accounts
+                          dashboard
                         </span>
-                        Admin Profile
+                        Dashboard
                       </Link>
-                      <div className="my-1 border-t border-[#ededf1]" />
+                      <Link
+                        to="/recipes"
+                        onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#1a1c1f] transition-colors hover:bg-[#f3f3f7] hover:text-brand-600"
+                      >
+                        <span
+                          className="material-icons text-[18px]"
+                          aria-hidden="true"
+                        >
+                          restaurant_menu
+                        </span>
+                        Recipes
+                      </Link>
                     </>
                   )}
-
-                  <Link
-                    to="/profile"
-                    onClick={() => setAccountOpen(false)}
-                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#1a1c1f] transition-colors hover:bg-[#f3f3f7] hover:text-brand-600"
-                  >
-                    <span
-                      className="material-icons text-[18px]"
-                      aria-hidden="true"
-                    >
-                      person
-                    </span>
-                    My Profile
-                  </Link>
-                  <Link
-                    to="/dashboard"
-                    onClick={() => setAccountOpen(false)}
-                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#1a1c1f] transition-colors hover:bg-[#f3f3f7] hover:text-brand-600"
-                  >
-                    <span
-                      className="material-icons text-[18px]"
-                      aria-hidden="true"
-                    >
-                      dashboard
-                    </span>
-                    Dashboard
-                  </Link>
-                  <Link
-                    to="/recipes"
-                    onClick={() => setAccountOpen(false)}
-                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#1a1c1f] transition-colors hover:bg-[#f3f3f7] hover:text-brand-600"
-                  >
-                    <span
-                      className="material-icons text-[18px]"
-                      aria-hidden="true"
-                    >
-                      restaurant_menu
-                    </span>
-                    Recipes
-                  </Link>
                   <div className="my-1 border-t border-[#ededf1]" />
                   <button
                     type="button"
@@ -304,25 +277,15 @@ export default function Navbar() {
                       {displayName}
                     </span>
                   </div>
-                  {isAdmin && (
-                    <Button
-                      as={Link}
-                      to={inAdminView ? "/" : "/admin"}
-                      variant="outline"
-                      onClick={() => setMobileOpen(false)}
-                    >
-                      {inAdminView ? "View Public Site" : "Admin Portal"}
-                    </Button>
-                  )}
                   <Button
                     as={Link}
-                    to={inAdminView ? "/admin/profile" : "/profile"}
+                    to={isAdmin ? "/admin/profile" : "/profile"}
                     variant="outline"
                     onClick={() => setMobileOpen(false)}
                   >
-                    {inAdminView ? "Admin Profile" : "My Profile"}
+                    {isAdmin ? "Admin Profile" : "My Profile"}
                   </Button>
-                  {!inAdminView && (
+                  {!isAdmin && (
                     <Button
                       as={Link}
                       to="/dashboard"
