@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import Alert from "../components/ui/Alert";
 import { useAuth } from "../hooks/useAuth";
 import { useDebounce } from "../hooks/useDebounce";
-import { deleteUserById, getAllUsers } from "../api/admin";
+import { createAdminUser, deleteUserById, getAllUsers } from "../api/admin";
 
 const PAGE_SIZE = 10;
 
@@ -11,6 +11,13 @@ const ROLE_FILTERS = [
   { label: "User", value: "user" },
   { label: "Admin", value: "admin" },
 ];
+
+const EMPTY_CREATE_FORM = {
+  fullName: "",
+  email: "",
+  password: "",
+  role: "user",
+};
 
 function getInitials(name = "User") {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -38,13 +45,17 @@ export default function AdminUsers() {
 
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
   const [page, setPage] = useState(1);
 
   const [selectedUser, setSelectedUser] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createForm, setCreateForm] = useState(EMPTY_CREATE_FORM);
+  const [createError, setCreateError] = useState("");
+  const [creating, setCreating] = useState(false);
 
   const debouncedSearch = useDebounce(search, 250);
 
@@ -72,8 +83,6 @@ export default function AdminUsers() {
     const q = debouncedSearch.trim().toLowerCase();
     const list = users.filter((account) => {
       if (roleFilter !== "all" && account.role !== roleFilter) return false;
-      const status = account.status || "active";
-      if (statusFilter !== "all" && status !== statusFilter) return false;
       if (!q) return true;
       return (
         (account.full_name || "").toLowerCase().includes(q) ||
@@ -90,7 +99,7 @@ export default function AdminUsers() {
       }
       return new Date(b.created_at || 0) - new Date(a.created_at || 0);
     });
-  }, [users, debouncedSearch, roleFilter, statusFilter, sortBy]);
+  }, [users, debouncedSearch, roleFilter, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filteredUsers.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -99,6 +108,52 @@ export default function AdminUsers() {
     startIndex,
     startIndex + PAGE_SIZE,
   );
+
+  function openCreateModal() {
+    setCreateForm(EMPTY_CREATE_FORM);
+    setCreateError("");
+    setCreateOpen(true);
+  }
+
+  async function handleCreateUser(e) {
+    e.preventDefault();
+    setCreateError("");
+    const fullName = createForm.fullName.trim();
+    const email = createForm.email.trim();
+    const password = createForm.password;
+
+    if (fullName.length < 2) {
+      setCreateError("Full name must be at least 2 characters.");
+      return;
+    }
+    if (!email || !email.includes("@")) {
+      setCreateError("Please enter a valid email address.");
+      return;
+    }
+    if (password.length < 8) {
+      setCreateError("Password must be at least 8 characters.");
+      return;
+    }
+
+    setCreating(true);
+    try {
+      const data = await createAdminUser({
+        fullName,
+        email,
+        password,
+        role: createForm.role,
+      });
+      if (data?.user) {
+        setUsers((prev) => [data.user, ...prev]);
+      }
+      setCreateOpen(false);
+      setNotice(`Created ${createForm.role} account for "${fullName}".`);
+    } catch (err) {
+      setCreateError(err.message || "Could not create user.");
+    } finally {
+      setCreating(false);
+    }
+  }
 
   async function handleDeleteUser(account) {
     setError("");
@@ -123,13 +178,26 @@ export default function AdminUsers() {
     <div className="mx-auto my-6 w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 2xl:max-w-[1760px]">
       <div className="flex flex-col gap-6 rounded-2xl bg-white p-5 sm:p-8">
         {/* Page Header */}
-        <section className="flex flex-col gap-1">
-          <h1 className="font-display text-2xl font-bold text-[#1a1c1f] sm:text-4xl">
-            User Management
-          </h1>
-          <p className="text-sm text-[#464555] sm:text-base">
-            Manage registered users and their account information.
-          </p>
+        <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="flex flex-col gap-1">
+            <h1 className="font-display text-2xl font-bold text-[#1a1c1f] sm:text-4xl">
+              User Management
+            </h1>
+            <p className="text-sm text-[#464555] sm:text-base">
+              Manage registered users and create new accounts.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex h-11 w-fit cursor-pointer items-center gap-1.5 rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
+          >
+            <span className="material-icons text-[18px]" aria-hidden="true">
+              person_add
+            </span>
+            <span>Add User</span>
+          </button>
         </section>
 
         <Alert type="success">{notice}</Alert>
@@ -157,7 +225,7 @@ export default function AdminUsers() {
             />
           </div>
 
-          {/* Role Pills, Status, Sort & Count */}
+          {/* Role Pills, Sort & Count */}
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="inline-flex items-center rounded-lg border border-[#c7c4d8] bg-[#f3f3f7] p-1">
               {ROLE_FILTERS.map((item) => (
@@ -178,19 +246,6 @@ export default function AdminUsers() {
                 </button>
               ))}
             </div>
-
-            <select
-              aria-label="Filter by status"
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setPage(1);
-              }}
-              className="h-10 rounded-lg border border-[#c7c4d8] bg-white px-3 text-sm font-medium text-[#1a1c1f] outline-none focus:border-brand-600"
-            >
-              <option value="all">All Statuses</option>
-              <option value="active">Active</option>
-            </select>
 
             <select
               aria-label="Sort users"
@@ -227,7 +282,6 @@ export default function AdminUsers() {
                   <th className="px-4 py-3.5">Email</th>
                   <th className="px-4 py-3.5">Role</th>
                   <th className="px-4 py-3.5">Joined Date</th>
-                  <th className="px-4 py-3.5">Status</th>
                   <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
@@ -235,7 +289,7 @@ export default function AdminUsers() {
                 {loading && (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={5}
                       className="px-4 py-8 text-center text-sm text-[#464555]"
                     >
                       Loading users...
@@ -245,7 +299,7 @@ export default function AdminUsers() {
                 {!loading && paginatedUsers.length === 0 && (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={5}
                       className="px-4 py-8 text-center text-sm text-[#464555]"
                     >
                       No users match your search or filter.
@@ -299,16 +353,6 @@ export default function AdminUsers() {
 
                         <td className="px-4 py-3.5 text-[#464555]">
                           {formatDate(account.created_at)}
-                        </td>
-
-                        <td className="px-4 py-3.5">
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#a7f3d0] bg-[#ecfdf5] px-2.5 py-0.5 text-xs font-medium text-[#047857]">
-                            <span>Active</span>
-                            <span
-                              className="size-1.5 rounded-full bg-[#059669]"
-                              aria-hidden="true"
-                            />
-                          </span>
                         </td>
 
                         <td className="px-4 py-3.5 text-right">
@@ -479,13 +523,6 @@ export default function AdminUsers() {
                     >
                       {selectedUser.role}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#a7f3d0] bg-[#ecfdf5] px-2.5 py-0.5 text-xs font-medium text-[#047857]">
-                      <span>Active</span>
-                      <span
-                        className="size-1.5 rounded-full bg-[#059669]"
-                        aria-hidden="true"
-                      />
-                    </span>
                   </div>
                 </div>
               </div>
@@ -499,23 +536,13 @@ export default function AdminUsers() {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 border-t border-[#e2e2e6] pt-3">
-                  <div>
-                    <p className="text-xs font-medium text-[#777587]">
-                      Joined Date
-                    </p>
-                    <p className="mt-0.5 font-display text-sm font-semibold text-[#1a1c1f]">
-                      {formatDate(selectedUser.created_at)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium text-[#777587]">
-                      Account Status
-                    </p>
-                    <p className="mt-0.5 font-display text-sm font-semibold text-[#047857]">
-                      Active
-                    </p>
-                  </div>
+                <div className="border-t border-[#e2e2e6] pt-3">
+                  <p className="text-xs font-medium text-[#777587]">
+                    Joined Date
+                  </p>
+                  <p className="mt-0.5 font-display text-sm font-semibold text-[#1a1c1f]">
+                    {formatDate(selectedUser.created_at)}
+                  </p>
                 </div>
               </div>
             </div>
@@ -546,6 +573,160 @@ export default function AdminUsers() {
                 </button>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create User Modal */}
+      {createOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="create-user-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4"
+          onClick={() => setCreateOpen(false)}
+        >
+          <div
+            className="w-full max-w-[480px] overflow-hidden rounded-xl border border-[#c7c4d8] bg-white shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#ededf1] px-6 py-4">
+              <h2
+                id="create-user-title"
+                className="font-display text-xl font-semibold text-[#1a1c1f]"
+              >
+                Create New User
+              </h2>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                aria-label="Close modal"
+                className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-[#777587] hover:bg-[#f3f3f7] hover:text-[#1a1c1f]"
+              >
+                <span className="material-icons text-[20px]" aria-hidden="true">
+                  close
+                </span>
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleCreateUser}
+              className="flex flex-col gap-4 p-6"
+            >
+              <Alert>{createError}</Alert>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="create-full-name"
+                  className="text-sm font-medium text-[#1a1c1f]"
+                >
+                  Full Name *
+                </label>
+                <input
+                  id="create-full-name"
+                  type="text"
+                  required
+                  value={createForm.fullName}
+                  onChange={(e) =>
+                    setCreateForm((prev) => ({
+                      ...prev,
+                      fullName: e.target.value,
+                    }))
+                  }
+                  placeholder="Jane Doe"
+                  className="h-11 rounded-lg border border-[#c7c4d8] px-3.5 text-sm text-[#1a1c1f] outline-none focus:border-brand-600"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="create-email"
+                  className="text-sm font-medium text-[#1a1c1f]"
+                >
+                  Email *
+                </label>
+                <input
+                  id="create-email"
+                  type="email"
+                  required
+                  value={createForm.email}
+                  onChange={(e) =>
+                    setCreateForm((prev) => ({
+                      ...prev,
+                      email: e.target.value,
+                    }))
+                  }
+                  placeholder="jane@example.com"
+                  className="h-11 rounded-lg border border-[#c7c4d8] px-3.5 text-sm text-[#1a1c1f] outline-none focus:border-brand-600"
+                />
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="create-password"
+                    className="text-sm font-medium text-[#1a1c1f]"
+                  >
+                    Password *
+                  </label>
+                  <input
+                    id="create-password"
+                    type="password"
+                    required
+                    minLength={8}
+                    value={createForm.password}
+                    onChange={(e) =>
+                      setCreateForm((prev) => ({
+                        ...prev,
+                        password: e.target.value,
+                      }))
+                    }
+                    placeholder="Min. 8 characters"
+                    className="h-11 rounded-lg border border-[#c7c4d8] px-3.5 text-sm text-[#1a1c1f] outline-none focus:border-brand-600"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="create-role"
+                    className="text-sm font-medium text-[#1a1c1f]"
+                  >
+                    Role
+                  </label>
+                  <select
+                    id="create-role"
+                    value={createForm.role}
+                    onChange={(e) =>
+                      setCreateForm((prev) => ({
+                        ...prev,
+                        role: e.target.value,
+                      }))
+                    }
+                    className="h-11 rounded-lg border border-[#c7c4d8] bg-white px-3.5 text-sm text-[#1a1c1f] outline-none focus:border-brand-600"
+                  >
+                    <option value="user">User</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 border-t border-[#ededf1] pt-4">
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(false)}
+                  className="cursor-pointer rounded-lg border border-[#c7c4d8] px-4 py-2 text-sm font-medium text-[#1a1c1f] hover:bg-[#f3f3f7]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creating}
+                  className="cursor-pointer rounded-lg bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+                >
+                  {creating ? "Creating..." : "Create User"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

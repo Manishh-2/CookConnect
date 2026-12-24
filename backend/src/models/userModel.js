@@ -74,12 +74,13 @@ export async function createUser(
   email,
   passwordHash,
   avatarPath = null,
+  role = "user",
 ) {
   const result = await pool.query(
-    `INSERT INTO users (full_name, email, password_hash, avatar_path)
-     VALUES ($1, $2, $3, $4)
+    `INSERT INTO users (full_name, email, password_hash, avatar_path, role)
+     VALUES ($1, $2, $3, $4, $5)
      RETURNING ${PUBLIC_COLUMNS}`,
-    [fullName, email, passwordHash, avatarPath],
+    [fullName, email, passwordHash, avatarPath, role],
   );
   return result.rows[0];
 }
