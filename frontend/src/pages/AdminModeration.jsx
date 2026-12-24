@@ -35,7 +35,7 @@ const INITIAL_QUEUE = [
     handle: "@guest_99",
     sublabel: "(Guest Reviewer)",
     contextLabel: "Recipe:",
-    target: "Dorm Mug Brownie",
+    target: "5-Minute Mug Brownie",
     rating: 1,
     timeAgo: "Today, 13:45",
     text: '"Check out this free crypto link bit.ly/spam-link instead of making this..."',

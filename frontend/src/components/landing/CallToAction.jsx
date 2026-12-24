@@ -10,8 +10,8 @@ export default function CallToAction() {
       </h2>
 
       <p className="max-w-2xl text-base text-[#464555]">
-        Share your favourite dorm meals, family secrets, or quick snacks with
-        fellow food lovers on CookConnect.
+        Share your favourite everyday meals, family secrets, or quick snacks
+        with fellow food lovers on CookConnect.
       </p>
 
       <div className="pt-2">

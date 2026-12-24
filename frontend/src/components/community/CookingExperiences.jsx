@@ -20,7 +20,7 @@ const INITIAL_EXPERIENCES = [
     difficultyFeel: "Spot On",
     createdAt: "2 hours ago",
     notes:
-      "Made this in my dorm electric skillet after lab. Swapped half the butter for extra olive oil and tossed in baby spinach right at the end—super creamy and came together in 18 minutes!",
+      "Made this in a single electric skillet on a busy weeknight. Swapped half the butter for extra olive oil and tossed in baby spinach right at the end—super creamy and came together in 18 minutes!",
     tweak: "Added 1 handful of baby spinach & extra lemon zest",
     imageUrl: "/images/profile-spaghetti.png",
     likes: 18,
@@ -36,7 +36,7 @@ const INITIAL_EXPERIENCES = [
     difficultyFeel: "Super Easy",
     createdAt: "Yesterday",
     notes:
-      "Used frozen mixed berries + half a frozen banana with oat milk so my mini blender could handle it smoothly. Topped with toasted oats and chia seeds—kept me full through morning lectures.",
+      "Used frozen mixed berries + half a frozen banana with oat milk so my compact blender could handle it smoothly. Topped with toasted oats and chia seeds—kept me full all morning.",
     tweak: "Oat milk instead of almond milk + toasted rolled oats",
     imageUrl: "/images/recipe-acai.png",
     likes: 24,

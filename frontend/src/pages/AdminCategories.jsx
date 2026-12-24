@@ -10,7 +10,7 @@ const INITIAL_CATEGORIES = [
     slug: "breakfast",
     subtitle: "Quick mornings",
     description:
-      "Fast energizers, smoothie bowls, egg dishes, and dorm-friendly morning staples.",
+      "Fast energizers, smoothie bowls, egg dishes, and everyday morning staples.",
     iconUrl: "/icons/breakfast.svg",
   },
   {
@@ -28,7 +28,7 @@ const INITIAL_CATEGORIES = [
     slug: "dinner",
     subtitle: "Comfort meals",
     description:
-      "Hearty one-pan pastas, stir-fries, curries, and weeknight student classics.",
+      "Hearty one-pan pastas, stir-fries, curries, and weeknight home classics.",
     iconUrl: "/icons/dinner.svg",
   },
   {

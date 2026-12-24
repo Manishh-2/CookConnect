@@ -12,7 +12,7 @@ const rules = [
     number: "02",
     icon: "restaurant",
     title: "Your Recipes Are Still Yours",
-    body: "Whether it's Grandma's secret curry or a 2 AM instant-noodle masterpiece with three kinds of cheese, you keep ownership of what you post. You just let us display it on CookConnect so other hungry students can cook it too.",
+    body: "Whether it's Grandma's secret curry or a late-night noodle masterpiece with three kinds of cheese, you keep ownership of what you post. You just let us display it on CookConnect so other home cooks can enjoy it too.",
   },
   {
     number: "03",

@@ -21,7 +21,7 @@ const discussions = [
     avatarBg: "bg-[#e2dfff]",
     avatarText: "text-[#4f49cb]",
     message:
-      '"What are your go-to quick 15-minute weeknight dinners during exam weeks? Looking for healthy suggestions that don\'t need exotic spices."',
+      '"What are your go-to quick 15-minute weeknight dinners on busy days? Looking for healthy suggestions that don\'t need exotic spices."',
     comments: 14,
   },
   {

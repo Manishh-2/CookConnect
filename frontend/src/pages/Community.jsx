@@ -15,7 +15,7 @@ import {
 import { uploadUrl } from "../utils/urls";
 
 const TOPICS = [
-  "Dorm Cooking",
+  "Home Cooking",
   "Quick Meals",
   "Ingredient Swaps",
   "Budget & Pantry",
@@ -138,7 +138,7 @@ export default function Community() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPost, setEditingPost] = useState(null);
   const [postTitle, setPostTitle] = useState("");
-  const [postTopic, setPostTopic] = useState("Dorm Cooking");
+  const [postTopic, setPostTopic] = useState("Home Cooking");
   const [postBody, setPostBody] = useState("");
   const [postImageFile, setPostImageFile] = useState(null);
   const [postPreview, setPostPreview] = useState("");
@@ -195,7 +195,7 @@ export default function Community() {
   function openCreateModal() {
     setEditingPost(null);
     setPostTitle("");
-    setPostTopic("Dorm Cooking");
+    setPostTopic("Home Cooking");
     setPostBody("");
     setPostImageFile(null);
     if (postPreview) URL.revokeObjectURL(postPreview);
@@ -380,8 +380,8 @@ export default function Community() {
               Community
             </h1>
             <p className="max-w-2xl text-sm text-[#464555] sm:text-base">
-              Casual cooking discussions, kitchen hacks, dorm cooking tips, and
-              real-time chat with fellow cooks.
+              Casual cooking discussions, kitchen hacks, everyday cooking tips,
+              and real-time chat with fellow home cooks.
             </p>
           </div>
 

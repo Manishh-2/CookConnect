@@ -532,7 +532,7 @@ export default function AdminUsers() {
                   <p className="text-xs font-medium text-[#777587]">Bio</p>
                   <p className="mt-1 text-sm leading-relaxed text-[#1a1c1f]">
                     {selectedUser.bio ||
-                      "Home cooking enthusiast and student sharing quick, budget-friendly dorm recipes on CookConnect."}
+                      "Home cooking enthusiast sharing quick, budget-friendly everyday recipes on CookConnect."}
                   </p>
                 </div>
 

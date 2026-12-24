@@ -50,7 +50,7 @@ const INITIAL_REVIEWS = [
     author: "Ananya Roy",
     timeAgo: "3 days ago",
     rating: 5,
-    text: "Made this in my dorm kitchenette using just a portable electric skillet. Substituted coconut milk for heavy cream and it came out wonderfully creamy!",
+    text: "Made this in a single electric skillet on a busy night. Substituted coconut milk for heavy cream and it came out wonderfully creamy!",
   },
   {
     id: 2,
@@ -58,7 +58,7 @@ const INITIAL_REVIEWS = [
     author: "Marcus Vance",
     timeAgo: "5 days ago",
     rating: 5,
-    text: "Added a half can of rinsed chickpeas during the last 3 minutes of simmer for extra protein. Very hearty and great for exam week meal prepping.",
+    text: "Added a half can of rinsed chickpeas during the last 3 minutes of simmer for extra protein. Very hearty and great for weekly meal prepping.",
   },
 ];
 
@@ -160,7 +160,7 @@ export default function RecipeDetail() {
   function handlePostReview(e) {
     e.preventDefault();
     if (!reviewText.trim()) return;
-    const author = user?.full_name || "Student Cook";
+    const author = user?.full_name || "Community Cook";
     setReviews((prev) => [
       {
         id: Date.now(),
@@ -247,7 +247,7 @@ export default function RecipeDetail() {
               Quick &amp; Easy
             </span>
             <span className="rounded-full border border-[#bbf7d0] bg-[#f0fdf4] px-3 py-0.5 text-xs font-medium text-[#15803d]">
-              Dorm Friendly
+              Home Friendly
             </span>
           </div>
 
@@ -505,7 +505,7 @@ export default function RecipeDetail() {
             </ol>
           </section>
 
-          {/* Right: Ingredients & Student Chef Hack */}
+          {/* Right: Ingredients & Home Chef Hack */}
           <aside className="flex flex-col gap-5">
             <div className="flex flex-col gap-4 rounded-2xl border border-[#e5e5ea] bg-white p-6">
               <div className="flex items-center justify-between gap-2">
@@ -591,7 +591,7 @@ export default function RecipeDetail() {
               </span>
               <div className="flex flex-col gap-1">
                 <h3 className="font-display text-sm font-bold text-[#1a1c1f]">
-                  Student Chef Hack
+                  Home Chef Hack
                 </h3>
                 <p className="text-xs leading-relaxed text-[#464555]">
                   No heavy cream in the fridge? Swap in 2 tablespoons of plain
@@ -611,7 +611,7 @@ export default function RecipeDetail() {
                 Recipe Reviews &amp; Notes
               </h2>
               <p className="text-xs text-[#8a8d93]">
-                Tips and modifications from student cooks who tried this dish
+                Tips and modifications from community cooks who tried this dish
               </p>
             </div>
             <span className="rounded-full border border-[#e5e5ea] bg-[#f9f9fd] px-3 py-1 text-xs font-semibold text-[#464555]">
@@ -653,7 +653,7 @@ export default function RecipeDetail() {
               rows={3}
               value={reviewText}
               onChange={(e) => setReviewText(e.target.value)}
-              placeholder="Share your experience (e.g. cooking times on dorm hotplates, ingredient tweaks, leftovers tips)..."
+              placeholder="Share your experience (e.g. cooking tips, ingredient tweaks, leftovers advice)..."
               className="w-full rounded-lg border border-[#c7c4d8] bg-white p-3 text-base text-[#1a1c1f] outline-none placeholder:text-[#8c8d8f] focus:border-brand-600 focus:ring-2 focus:ring-brand-100 sm:text-sm"
             />
             <div className="flex justify-end">
@@ -700,7 +700,7 @@ export default function RecipeDetail() {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="font-display text-xl font-bold text-[#1a1c1f]">
-                  More Quick Student Meals
+                  More Quick Community Meals
                 </h2>
                 <p className="text-xs text-[#8a8d93]">
                   Budget-friendly recipes shared by fellow users

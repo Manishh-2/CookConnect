@@ -12,7 +12,7 @@ import { uploadUrl } from "../utils/urls";
 const PAGE_SIZE = 5;
 
 const CATEGORIES = [
-  "Dorm Cooking",
+  "Home Cooking",
   "Quick Meals",
   "Ingredient Swaps",
   "Budget & Pantry",

@@ -11,7 +11,7 @@ const INITIAL_COMMUNITY_ACTIVITY = [
     initials: "JD",
     avatarBg: "bg-[#e2dfff]",
     avatarText: "text-[#4a3fe5]",
-    title: "Best spices for basic dorm pantry?",
+    title: "Best spices for a starter home pantry?",
     author: "Josh Davis",
     timeAgo: "10 mins ago",
   },
@@ -20,7 +20,7 @@ const INITIAL_COMMUNITY_ACTIVITY = [
     initials: "KL",
     avatarBg: "bg-[#ffdbc9]",
     avatarText: "text-[#974400]",
-    title: "Induction cooker safety tips in campus dorms",
+    title: "Induction cooker safety tips for compact kitchens",
     author: "Karen Lee",
     timeAgo: "1 hour ago",
   },
@@ -48,7 +48,7 @@ const INITIAL_MODERATION_ITEMS = [
   {
     id: 1,
     type: "Recent Review",
-    title: "Review on Dorm Mug Brownie",
+    title: "Review on 5-Minute Mug Brownie",
     reason: "Spam / off-topic link (@guest_99)",
   },
   {

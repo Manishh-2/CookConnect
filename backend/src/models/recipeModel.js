@@ -94,7 +94,7 @@ export async function seedRecipes() {
         "Dark Chocolate Lava Pots",
         "Desserts",
         "35 mins",
-        "Rich molten-center chocolate cakes baked in individual ramekins for an easy dorm-friendly dessert.",
+        "Rich molten-center chocolate cakes baked in individual ramekins for an easy homemade dessert.",
         STARTER_INGREDIENTS[3].ingredients,
         "David Kim",
         "/images/recipe-lava-pots.png",

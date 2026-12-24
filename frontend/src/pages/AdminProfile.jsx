@@ -19,10 +19,10 @@ export default function AdminProfile() {
   const navigate = useNavigate();
 
   const [department, setDepartment] = useState(
-    "Campus Culinary Platform Operations",
+    "Culinary Community Platform Operations",
   );
   const [bio, setBio] = useState(
-    "Platform administrator overseeing community moderation, verified student recipe quality, and recipe catalog integrity for the CookConnect network.",
+    "Platform administrator overseeing community moderation, member recipe quality, and recipe catalog integrity for the CookConnect network.",
   );
   const [editing, setEditing] = useState(false);
   const [draftDepartment, setDraftDepartment] = useState(department);

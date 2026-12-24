@@ -141,7 +141,8 @@ export default function Recipes() {
             Explore Recipes
           </h1>
           <p className="text-base text-[#464555] sm:text-lg">
-            Discover and cook recipes shared by fellow student home cooks.
+            Discover and cook recipes shared by fellow home cooks in our
+            community.
           </p>
         </section>
 

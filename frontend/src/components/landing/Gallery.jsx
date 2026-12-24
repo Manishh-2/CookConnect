@@ -16,7 +16,7 @@ const galleryPhotos = [
   },
   {
     src: "/images/profile-fried-rice.png",
-    alt: "Crispy dorm-style vegetable fried rice bowl",
+    alt: "Crispy homestyle vegetable fried rice bowl",
     title: "Veggie Pantry Fried Rice",
     tag: "Budget Classic",
   },

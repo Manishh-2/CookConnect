@@ -147,7 +147,7 @@ export function validateRecipe(body) {
 }
 
 export const COMMUNITY_TOPICS = [
-  "Dorm Cooking",
+  "Home Cooking",
   "Quick Meals",
   "Ingredient Swaps",
   "Budget & Pantry",

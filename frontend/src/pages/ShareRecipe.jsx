@@ -13,7 +13,7 @@ const DIETARY_TAGS = [
   "Gluten-Free",
   "Budget-Friendly",
   "One-Pot",
-  "Dorm-Friendly",
+  "Quick Prep",
   "No-Oven",
 ];
 
@@ -69,7 +69,7 @@ export default function ShareRecipe() {
   const [selectedTags, setSelectedTags] = useState([
     "Budget-Friendly",
     "One-Pot",
-    "Dorm-Friendly",
+    "Quick Prep",
   ]);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
@@ -200,8 +200,8 @@ export default function ShareRecipe() {
               Share Your Recipe
             </h1>
             <p className="text-sm text-[#464555]">
-              Contribute your favorite dorm dish, budget meal, or family classic
-              with fellow enthusiasts cooks.
+              Contribute your favorite everyday dish, budget meal, or family
+              classic with fellow community cooks.
             </p>
           </div>
 
@@ -495,7 +495,7 @@ export default function ShareRecipe() {
                 4. Ingredients
               </h2>
               <span className="text-xs text-[#777587]">
-                Measured for easy dorm prep
+                Measured for easy home prep
               </span>
             </div>
 
