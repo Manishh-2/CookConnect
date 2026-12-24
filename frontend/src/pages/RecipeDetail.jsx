@@ -86,7 +86,7 @@ function formatLongDate(dateString) {
 
 export default function RecipeDetail() {
   const { id } = useParams();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [recipe, setRecipe] = useState(null);
   const [related, setRelated] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -292,16 +292,49 @@ export default function RecipeDetail() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleShare}
-              className="inline-flex h-10 w-fit cursor-pointer items-center gap-1.5 rounded-xl border border-[#e5e5ea] bg-white px-4 font-display text-sm font-semibold text-[#1a1c1f] transition-colors hover:bg-[#f3f3f7]"
-            >
-              <span className="material-icons text-[18px]" aria-hidden="true">
-                {copiedLink ? "check" : "share"}
-              </span>
-              <span>{copiedLink ? "Link Copied!" : "Share"}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {(isAdmin || (Boolean(user?.id) && recipe.user_id === user.id)) && (
+                <Link
+                  to={`/recipes/${recipe.id}/edit`}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-brand-600 bg-white px-4 font-display text-sm font-semibold text-brand-700 transition-colors hover:bg-[#f6f5ff]"
+                >
+                  <span
+                    className="material-icons text-[18px]"
+                    aria-hidden="true"
+                  >
+                    edit
+                  </span>
+                  <span>Edit Recipe</span>
+                </Link>
+              )}
+
+              <Link
+                to="/community?tab=experiences"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#e5e5ea] bg-[#faf9f6] px-4 font-display text-sm font-semibold text-[#1a1c1f] transition-colors hover:border-brand-600 hover:text-brand-700"
+              >
+                <span
+                  className="material-icons text-[18px]"
+                  aria-hidden="true"
+                >
+                  photo_camera
+                </span>
+                <span>I Made This!</span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={handleShare}
+                className="inline-flex h-10 w-fit cursor-pointer items-center gap-1.5 rounded-xl border border-[#e5e5ea] bg-white px-4 font-display text-sm font-semibold text-[#1a1c1f] transition-colors hover:bg-[#f3f3f7]"
+              >
+                <span
+                  className="material-icons text-[18px]"
+                  aria-hidden="true"
+                >
+                  {copiedLink ? "check" : "share"}
+                </span>
+                <span>{copiedLink ? "Link Copied!" : "Share"}</span>
+              </button>
+            </div>
           </div>
         </section>
 

@@ -17,6 +17,7 @@ const Privacy = lazy(() => import("./pages/Privacy"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Recipes = lazy(() => import("./pages/Recipes"));
 const ShareRecipe = lazy(() => import("./pages/ShareRecipe"));
+const EditRecipe = lazy(() => import("./pages/EditRecipe"));
 const RecipeDetail = lazy(() => import("./pages/RecipeDetail"));
 const Community = lazy(() => import("./pages/Community"));
 const Profile = lazy(() => import("./pages/Profile"));
@@ -53,6 +54,7 @@ export default function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/recipes" element={<Recipes />} />
             <Route path="/recipes/new" element={<ShareRecipe />} />
+            <Route path="/recipes/:id/edit" element={<EditRecipe />} />
             <Route path="/recipes/:id" element={<RecipeDetail />} />
             <Route path="/community" element={<Community />} />
             <Route path="/profile" element={<Profile />} />
