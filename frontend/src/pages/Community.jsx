@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import Alert from "../components/ui/Alert";
+import CookingExperiences from "../components/community/CookingExperiences";
 import { useAuth } from "../hooks/useAuth";
 import { useDebounce } from "../hooks/useDebounce";
 import {
@@ -109,7 +111,20 @@ function normalizePost(row) {
 
 export default function Community() {
   const { user, isAdmin } = useAuth();
-  const [activeTab, setActiveTab] = useState("feed");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState(
+    initialTab === "experiences" || initialTab === "chat" ? initialTab : "feed",
+  );
+
+  function selectTab(nextTab) {
+    setActiveTab(nextTab);
+    if (nextTab === "feed") {
+      setSearchParams({});
+    } else {
+      setSearchParams({ tab: nextTab });
+    }
+  }
 
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -386,11 +401,11 @@ export default function Community() {
         <Alert>{error}</Alert>
 
         {/* Sub-Tabs */}
-        <div className="flex items-center gap-6 border-b border-[#e2e2e6]">
+        <div className="flex items-center gap-6 overflow-x-auto border-b border-[#e2e2e6]">
           <button
             type="button"
-            onClick={() => setActiveTab("feed")}
-            className={`relative flex cursor-pointer items-center gap-2 pb-3 text-sm font-medium transition-colors ${
+            onClick={() => selectTab("feed")}
+            className={`relative flex shrink-0 cursor-pointer items-center gap-2 pb-3 text-sm font-medium transition-colors ${
               activeTab === "feed"
                 ? "text-brand-600"
                 : "text-[#464555] hover:text-brand-600"
@@ -410,8 +425,26 @@ export default function Community() {
 
           <button
             type="button"
-            onClick={() => setActiveTab("chat")}
-            className={`relative flex cursor-pointer items-center gap-2 pb-3 text-sm font-medium transition-colors ${
+            onClick={() => selectTab("experiences")}
+            className={`relative flex shrink-0 cursor-pointer items-center gap-2 pb-3 text-sm font-medium transition-colors ${
+              activeTab === "experiences"
+                ? "text-brand-600"
+                : "text-[#464555] hover:text-brand-600"
+            }`}
+          >
+            <span className="material-icons text-[18px]" aria-hidden="true">
+              photo_camera
+            </span>
+            <span>Cooking Experiences</span>
+            {activeTab === "experiences" && (
+              <span className="absolute right-0 -bottom-px left-0 h-[2px] rounded-full bg-brand-600" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => selectTab("chat")}
+            className={`relative flex shrink-0 cursor-pointer items-center gap-2 pb-3 text-sm font-medium transition-colors ${
               activeTab === "chat"
                 ? "text-brand-600"
                 : "text-[#464555] hover:text-brand-600"
@@ -426,6 +459,9 @@ export default function Community() {
             )}
           </button>
         </div>
+
+        {/* TAB 2: Cooking Experiences */}
+        {activeTab === "experiences" && <CookingExperiences />}
 
         {/* TAB 1: Community Feed */}
         {activeTab === "feed" && (
