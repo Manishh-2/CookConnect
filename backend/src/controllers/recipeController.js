@@ -30,6 +30,20 @@ function getImageUrl(body, category, uploadedPath, fallbackUrl = "") {
   );
 }
 
+function parseIngredients(value) {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) =>
+        typeof item === "string"
+          ? item.trim()
+          : `${item?.amount || ""} ${item?.name || ""}`.trim(),
+      )
+      .filter(Boolean)
+      .join(", ");
+  }
+  return typeof value === "string" ? value.trim() : "";
+}
+
 function canManageRecipe(user, recipe) {
   if (!user || !recipe) return false;
   return user.role === "admin" || (recipe.user_id && recipe.user_id === user.id);
@@ -68,6 +82,7 @@ export async function createRecipe(req, res) {
     const category = req.body.category.trim();
     const cookTime = (req.body.cookTime ?? req.body.cook_time).trim();
     const description = req.body.description.trim();
+    const ingredients = parseIngredients(req.body.ingredients);
     const authorName = req.user?.full_name || "CookConnect Chef";
     const imageUrl = getImageUrl(req.body, category, uploadedPath);
 
@@ -77,6 +92,7 @@ export async function createRecipe(req, res) {
       category,
       cookTime,
       description,
+      ingredients,
       authorName,
       imageUrl,
     });
@@ -115,6 +131,10 @@ export async function updateRecipe(req, res) {
     const category = req.body.category.trim();
     const cookTime = (req.body.cookTime ?? req.body.cook_time).trim();
     const description = req.body.description.trim();
+    const ingredients =
+      req.body.ingredients !== undefined
+        ? parseIngredients(req.body.ingredients)
+        : existing.ingredients || "";
     const imageUrl = getImageUrl(
       req.body,
       category,
@@ -127,6 +147,7 @@ export async function updateRecipe(req, res) {
       category,
       cookTime,
       description,
+      ingredients,
       imageUrl,
     });
 
