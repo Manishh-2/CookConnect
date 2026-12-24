@@ -2,7 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 
 const footerLinks = [
-  { label: "Community Guidelines", to: "/community" },
+  { label: "Community Guidelines", to: "/guidelines", external: true },
   { label: "Privacy Policy", to: "/privacy", external: true },
   { label: "Terms of Service", to: "/terms", external: true },
   { label: "Support", href: "mailto:support@cookconnect.com" },
