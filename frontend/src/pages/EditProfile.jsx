@@ -8,15 +8,15 @@ import { updateProfile } from "../api/profile";
 import { validateChangePassword } from "../utils/validators";
 
 const DEFAULT_BIO =
-  "Computer Science sophomore passionate about quick, budget-friendly dorm recipes using simple pantry ingredients and an air fryer.";
+  "Home cook passionate about quick, budget-friendly everyday recipes using simple pantry ingredients and an air fryer.";
 
-const DEFAULT_LOCATION = "North Campus Hall, 3rd Floor Pod";
+const DEFAULT_LOCATION = "Kathmandu, Nepal";
 
 const COOKING_TAGS = [
   { id: "quick", label: "Quick & Easy (<20 mins)", icon: "bolt" },
   { id: "budget", label: "Budget Friendly ($)", icon: "payments" },
   { id: "airfryer", label: "Air Fryer Specialist", icon: "outdoor_grill" },
-  { id: "dorm", label: "Dorm Friendly", icon: "apartment" },
+  { id: "onepot", label: "One-Pot Meals", icon: "soup_kitchen" },
   { id: "vegetarian", label: "Vegetarian Friendly", icon: "eco" },
   { id: "mealprep", label: "Meal Prep", icon: "calendar_month" },
   { id: "protein", label: "High Protein", icon: "set_meal" },
@@ -27,28 +27,23 @@ const DEFAULT_SELECTED_TAGS = [
   "quick",
   "budget",
   "airfryer",
-  "dorm",
+  "onepot",
   "vegetarian",
   "mealprep",
 ];
 
 const KITCHEN_APPLIANCES = [
   { id: "air_fryer", label: "Air Fryer", icon: "local_fire_department" },
-  { id: "mini_fridge", label: "Mini Fridge", icon: "kitchen" },
+  { id: "oven", label: "Baking Oven", icon: "kitchen" },
   { id: "microwave", label: "Microwave", icon: "microwave" },
   {
     id: "induction",
-    label: "Single Induction Cooker",
+    label: "Induction / Gas Stovetop",
     icon: "electric_meter",
   },
 ];
 
-const DEFAULT_APPLIANCES = [
-  "air_fryer",
-  "mini_fridge",
-  "microwave",
-  "induction",
-];
+const DEFAULT_APPLIANCES = ["air_fryer", "oven", "microwave", "induction"];
 
 function getProfileStorageKey(user) {
   return `cookconnect_profile_${user?.id || user?.email || "guest"}`;
@@ -65,7 +60,7 @@ function loadSavedProfile(user) {
 }
 
 export default function EditProfile() {
-  const { user, isAdmin, logout, updateUser } = useAuth();
+  const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
 
   const initialSaved = loadSavedProfile(user);
@@ -74,7 +69,7 @@ export default function EditProfile() {
     user?.full_name || initialSaved.fullName || user?.name || "Manish Maharjan",
   );
   const [email, setEmail] = useState(
-    user?.email || initialSaved.email || "manish.m@campus.edu",
+    user?.email || initialSaved.email || "chef@cookconnect.com",
   );
   const [location, setLocation] = useState(
     user?.location || initialSaved.location || DEFAULT_LOCATION,
@@ -262,8 +257,8 @@ export default function EditProfile() {
             Edit Profile
           </h1>
           <p className="text-base text-[#464555]">
-            Manage your public cooking profile, culinary preferences, and
-            student credentials.
+            Manage your public cooking profile, kitchen preferences, and account
+            settings.
           </p>
         </div>
 
@@ -280,73 +275,6 @@ export default function EditProfile() {
                 Profile Photo
               </h2>
               <AvatarUploader />
-            </section>
-
-            {/* Verified Student Credentials Card */}
-            <section className="relative overflow-hidden rounded-2xl border border-[#e3e1eb] bg-white p-6 pt-7">
-              <div
-                className="absolute inset-x-0 top-0 h-1.5 bg-[#645cff]"
-                aria-hidden="true"
-              />
-              <div className="flex flex-col gap-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e2dfff] px-3 py-1 text-xs font-medium text-[#0f0069]">
-                    <span>
-                      {isAdmin ? "Verified Admin" : "Verified Student"}
-                    </span>
-                    <span
-                      className="material-icons text-[16px]"
-                      aria-hidden="true"
-                    >
-                      {isAdmin ? "admin_panel_settings" : "school"}
-                    </span>
-                  </span>
-                  <span className="text-xs font-medium text-[#4f49cb]">
-                    Active
-                  </span>
-                </div>
-
-                <div className="flex flex-col gap-3">
-                  <div>
-                    <p className="text-xs font-medium text-[#464555]">
-                      Campus Organization
-                    </p>
-                    <p className="mt-0.5 font-display text-base font-semibold text-[#1a1c1f]">
-                      University Campus Dining &amp; Cook Club
-                    </p>
-                  </div>
-
-                  <div className="border-t border-[#ededf1] pt-3">
-                    <p className="text-xs font-medium text-[#464555]">
-                      Verified Student Email
-                    </p>
-                    <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-[#1a1c1f]">
-                      <span
-                        className="material-icons text-[16px] text-[#4a3fe5]"
-                        aria-hidden="true"
-                      >
-                        mail
-                      </span>
-                      <span className="truncate">
-                        {user?.email || "manish.m@campus.edu"}
-                      </span>
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2 rounded-lg border border-[#eeedf3] bg-[#f3f3f7] p-3">
-                  <span
-                    className="material-icons shrink-0 text-[18px] text-[#4a3fe5]"
-                    aria-hidden="true"
-                  >
-                    info
-                  </span>
-                  <p className="text-xs font-medium leading-relaxed text-[#464555]">
-                    Student status grants access to Budget Chef badges and dorm
-                    ingredient swap groups.
-                  </p>
-                </div>
-              </div>
             </section>
 
             {/* Account Security & Preferences Card */}
@@ -420,7 +348,7 @@ export default function EditProfile() {
                   Basic Information
                 </h2>
                 <p className="mt-1 text-sm text-[#464555]">
-                  This details how other campus cooks find and identify you.
+                  This details how other community cooks find and identify you.
                 </p>
               </div>
 
@@ -459,17 +387,17 @@ export default function EditProfile() {
                     className="h-11 w-full rounded-lg border border-[#c7c4d8] bg-white px-3.5 text-base text-[#1a1c1f] transition-colors focus:border-[#645cff] focus:outline-none sm:text-sm"
                   />
                   <p className="text-xs font-medium text-[#464555]">
-                    Used for recipe inquiries and dining club notices.
+                    Used for recipe inquiries and community notices.
                   </p>
                 </div>
 
-                {/* Dorm / Campus Location */}
+                {/* Location */}
                 <div className="flex flex-col gap-1.5">
                   <label
                     htmlFor="edit-location"
                     className="text-sm font-medium text-[#1a1c1f]"
                   >
-                    Dorm / Campus Location
+                    Location
                   </label>
                   <input
                     id="edit-location"
@@ -479,7 +407,7 @@ export default function EditProfile() {
                     className="h-11 w-full rounded-lg border border-[#c7c4d8] bg-white px-3.5 text-base text-[#1a1c1f] transition-colors focus:border-[#645cff] focus:outline-none sm:text-sm"
                   />
                   <p className="text-xs font-medium text-[#464555]">
-                    Helps match pantry exchanges within walking distance.
+                    Share your city or region to connect with local home cooks.
                   </p>
                 </div>
 

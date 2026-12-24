@@ -7,7 +7,7 @@ import { deleteRecipe, getRecipes, updateRecipe } from "../api/recipes";
 import { uploadUrl } from "../utils/urls";
 
 const DEFAULT_BIO =
-  "Computer Science sophomore passionate about quick, budget-friendly dorm recipes using simple pantry ingredients and an air fryer.";
+  "Home cook passionate about quick, budget-friendly everyday recipes using simple pantry ingredients and an air fryer.";
 
 const SHOWCASE_RECIPES = [
   {
@@ -53,7 +53,7 @@ const SHOWCASE_RECIPES = [
     rating: 4.9,
     status: "Published",
     description:
-      "The ultimate dorm clean-out lunch using day-old microwaved rice, frozen veggies, soy sauce, and a dash of toasted sesame oil.",
+      "The ultimate fridge clean-out lunch using leftover cooked rice, frozen veggies, soy sauce, and a dash of toasted sesame oil.",
     image_url: "/images/profile-fried-rice.png",
     created_at: "2026-04-07T14:45:00.000Z",
     isBackend: false,
@@ -68,7 +68,7 @@ const USER_REVIEWS = [
     rating: 5,
     date: "2 days ago",
     comment:
-      "Swapped heavy cream for oat milk and added a pinch of nutmeg. Came together in one pot between lectures!",
+      "Swapped heavy cream for oat milk and added a pinch of nutmeg. Came together in one pot on a busy weeknight!",
     helpful: 14,
   },
   {
@@ -78,7 +78,7 @@ const USER_REVIEWS = [
     rating: 5,
     date: "6 days ago",
     comment:
-      "Frozen banana + a splash of almond milk made the texture super thick even with my mini dorm blender.",
+      "Frozen banana + a splash of almond milk made the texture super thick even with a compact countertop blender.",
     helpful: 9,
   },
   {
@@ -100,7 +100,7 @@ const USER_EXPERIENCES = [
     icon: "workspace_premium",
     earnedAt: "Earned Apr 2026",
     summary:
-      "Published and tested 3+ quick air fryer & one-pan student meals with a 4.8+ community rating.",
+      "Published and tested 3+ quick air fryer & one-pan everyday meals with a 4.8+ community rating.",
     cookNote:
       "Tip: Preheating the air fryer basket for 2 minutes gives brioche French toast a crisp café-style crust.",
   },
@@ -110,29 +110,29 @@ const USER_EXPERIENCES = [
     icon: "bolt",
     earnedAt: "Earned Mar 2026",
     summary:
-      "Shared budget-friendly recipes that stay under $4 per serving using common dorm pantry staples.",
+      "Shared budget-friendly recipes that stay under $4 per serving using common pantry staples.",
     cookNote:
       "Always keep toasted sesame oil, garlic powder, and soy sauce on hand to rescue leftover rice.",
   },
   {
     id: "exp-3",
-    badge: "Helpful Campus Chef",
+    badge: "Helpful Community Chef",
     icon: "favorite",
     earnedAt: "Earned Feb 2026",
     summary:
       "Received 40+ helpful votes across recipe reviews, spice-rack tips, and community Q&A threads.",
     cookNote:
-      "Helping freshmen set up their first compact dorm spice station has been my favorite thread so far.",
+      "Helping new cooks set up their first compact spice station has been my favorite thread so far.",
   },
 ];
 
 const USER_POSTS = [
   {
     id: "post-1",
-    category: "Dorm Hacks",
-    title: "My 8-jar magnetic spice setup for tiny dorm kitchens",
+    category: "Kitchen Hacks",
+    title: "My 8-jar magnetic spice setup for compact home kitchens",
     excerpt:
-      "Magnetic tins stuck right to the side of the mini fridge saved an entire shelf—here are the 8 spices I actually reach for every week.",
+      "Magnetic tins stuck right to the side of the fridge saved an entire shelf—here are the 8 spices I actually reach for every week.",
     likes: 34,
     replies: 12,
     postedAt: "3 days ago",
@@ -140,7 +140,7 @@ const USER_POSTS = [
   {
     id: "post-2",
     category: "Budget Meals",
-    title: "Under-$15 Sunday meal prep checklist for finals week",
+    title: "Under-$15 Sunday meal prep checklist for busy weeks",
     excerpt:
       "One bag of frozen mixed veggies, jasmine rice, eggs, and garlic spaghetti cover 6 fast meals with almost zero cleanup.",
     likes: 27,
@@ -170,7 +170,7 @@ export default function Profile() {
   const displayName =
     user?.full_name || savedProfile.fullName || user?.name || "Manish Maharjan";
   const displayEmail =
-    user?.email || savedProfile.email || "manish.m@campus.edu";
+    user?.email || savedProfile.email || "chef@cookconnect.com";
   const displayBio = user?.bio || savedProfile.bio || DEFAULT_BIO;
 
   const [recipes, setRecipes] = useState(SHOWCASE_RECIPES);
@@ -383,22 +383,9 @@ export default function Profile() {
         <section className="flex flex-col gap-6 rounded-xl border border-[#e9e7ef] bg-white p-6 sm:p-8">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-              {/* Avatar with verification badge */}
-              <div className="relative shrink-0">
+              {/* Avatar */}
+              <div className="shrink-0">
                 <Avatar user={user} size="lg" />
-                <span
-                  className="absolute top-2.5 -right-0.5 flex size-8 items-center justify-center rounded-full bg-white p-1 shadow-xs"
-                  title={isAdmin ? "Platform Administrator" : "Verified "}
-                >
-                  <span className="flex size-6 items-center justify-center rounded-full bg-[#6863e5] text-white">
-                    <span
-                      className="material-icons text-[14px]"
-                      aria-hidden="true"
-                    >
-                      {isAdmin ? "admin_panel_settings" : "school"}
-                    </span>
-                  </span>
-                </span>
               </div>
 
               {/* Name, Email, Bio */}
@@ -773,11 +760,11 @@ export default function Profile() {
               </div>
               <div className="flex flex-col gap-1">
                 <h3 className="font-display text-base font-semibold text-[#1a1c1f]">
-                  Have another dorm-friendly masterpiece?
+                  Have another everyday masterpiece?
                 </h3>
                 <p className="text-sm text-[#777587]">
-                  Share your easy 5-ingredient recipes and air fryer hacks with
-                  over 15,000 university students.
+                  Share your easy 5-ingredient recipes and kitchen tips with the
+                  CookConnect community.
                 </p>
               </div>
               <Link
@@ -848,7 +835,7 @@ export default function Profile() {
                     >
                       thumb_up
                     </span>
-                    <span>{review.helpful} students found this helpful</span>
+                    <span>{review.helpful} home cooks found this helpful</span>
                   </div>
                 </article>
               ))}

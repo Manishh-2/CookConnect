@@ -115,14 +115,6 @@ export default function AvatarUploader() {
         ) : (
           <Avatar user={user} size="xl" />
         )}
-        <span
-          className="absolute top-2 -right-0.5 flex size-8 items-center justify-center rounded-full border border-[#e9e7ef] bg-white text-[#4a3fe5] shadow-xs"
-          title={isAdmin ? "Admin account" : "Verified account"}
-        >
-          <span className="material-icons text-[18px]" aria-hidden="true">
-            verified
-          </span>
-        </span>
       </div>
 
       <p className="text-center text-xs font-medium text-[#464555]">
