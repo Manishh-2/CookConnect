@@ -5,10 +5,18 @@ import Avatar from "../ui/Avatar";
 import Logo from "../ui/Logo";
 import { useAuth } from "../../hooks/useAuth";
 
-const navLinks = [
-  { label: "Home", to: "/", isRoute: true },
-  { label: "Recipes", to: "/recipes", isRoute: true },
-  { label: "Community", to: "/community", isRoute: true },
+const userNavLinks = [
+  { label: "Home", to: "/", exact: true },
+  { label: "Recipes", to: "/recipes" },
+  { label: "Community", to: "/community" },
+];
+
+const adminNavLinks = [
+  { label: "Dashboard", to: "/admin", icon: "dashboard", exact: true },
+  { label: "Users", to: "/admin/users", icon: "group" },
+  { label: "Recipes", to: "/admin/recipes", icon: "restaurant_menu" },
+  { label: "Community", to: "/admin/community", icon: "forum" },
+  { label: "Moderation", to: "/admin/moderation", icon: "shield" },
 ];
 
 export default function Navbar() {
@@ -18,6 +26,8 @@ export default function Navbar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, isAdmin, logout } = useAuth();
+
+  const inAdminView = isAdmin && pathname.startsWith("/admin");
 
   useEffect(() => {
     function handleOutsideClick(event) {
@@ -33,80 +43,85 @@ export default function Navbar() {
     await logout();
     setAccountOpen(false);
     setMobileOpen(false);
-    navigate("/");
+    navigate(inAdminView ? "/login" : "/");
   }
 
-  const displayName = user?.full_name || user?.name || "Chef";
+  function isLinkActive(link) {
+    if (link.exact) return pathname === link.to;
+    return pathname === link.to || pathname.startsWith(`${link.to}/`);
+  }
+
+  const displayName = user?.full_name || user?.name || (isAdmin ? "Admin" : "Chef");
+  const activeLinks = inAdminView ? adminNavLinks : userNavLinks;
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#eeedf3] bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-[76px] w-full max-w-[1600px] items-center justify-between px-4 sm:px-6 lg:px-10 2xl:max-w-[1760px]">
-        {/* Brand Logo */}
-        <Link to="/" className="flex shrink-0 items-center" aria-label="CookConnect Home">
-          <Logo />
+        {/* Unified Brand Logo */}
+        <Link
+          to={inAdminView ? "/admin" : "/"}
+          className="flex shrink-0 items-center"
+          aria-label={inAdminView ? "CookConnect Admin" : "CookConnect Home"}
+        >
+          <Logo subtitle={inAdminView ? "ADMIN PORTAL" : "RECIPE COMMUNITY"} />
         </Link>
 
-        {/* Center Navigation */}
+        {/* Center Navigation (adapts by isAdmin) */}
         <nav
-          aria-label="Main navigation"
-          className="hidden items-center gap-8 md:flex"
+          aria-label={inAdminView ? "Admin navigation" : "Main navigation"}
+          className="hidden items-center gap-7 md:flex"
         >
-          {navLinks.map((link) => {
-            const isActive = link.isRoute && pathname === link.to;
-            if (link.isRoute) {
-              return (
-                <Link
-                  key={link.label}
-                  to={link.to}
-                  className={`relative py-1 text-base transition-colors ${
-                    isActive
-                      ? "font-semibold text-brand-600"
-                      : "font-medium text-[#464555] hover:text-brand-600"
-                  }`}
-                >
-                  {link.label}
-                  {isActive && (
-                    <span className="absolute right-0 -bottom-1 left-0 h-[2px] rounded-full bg-brand-600" />
-                  )}
-                </Link>
-              );
-            }
+          {activeLinks.map((link) => {
+            const active = isLinkActive(link);
             return (
-              <a
-                key={link.label}
-                href={link.to}
-                className="py-1 text-base font-medium text-[#464555] transition-colors hover:text-brand-600"
+              <Link
+                key={link.to}
+                to={link.to}
+                className={`relative flex items-center gap-1.5 py-1 text-[15px] transition-colors ${
+                  active
+                    ? "font-semibold text-brand-600"
+                    : "font-medium text-[#464555] hover:text-brand-600"
+                }`}
               >
-                {link.label}
-              </a>
+                {link.icon && (
+                  <span
+                    className="material-icons text-[18px]"
+                    aria-hidden="true"
+                  >
+                    {link.icon}
+                  </span>
+                )}
+                <span>{link.label}</span>
+                {active && (
+                  <span className="absolute right-0 -bottom-1 left-0 h-[2px] rounded-full bg-brand-600" />
+                )}
+              </Link>
             );
           })}
 
-          {isAdmin && (
+          {!inAdminView && isAdmin && (
             <Link
               to="/admin"
-              className={`relative py-1 text-base transition-colors ${
-                pathname.startsWith("/admin")
-                  ? "font-semibold text-brand-600"
-                  : "font-medium text-[#464555] hover:text-brand-600"
-              }`}
+              className="relative flex items-center gap-1.5 py-1 text-[15px] font-medium text-[#464555] transition-colors hover:text-brand-600"
             >
-              Admin Portal
-              {pathname.startsWith("/admin") && (
-                <span className="absolute right-0 -bottom-1 left-0 h-[2px] rounded-full bg-brand-600" />
-              )}
+              <span className="material-icons text-[18px]" aria-hidden="true">
+                admin_panel_settings
+              </span>
+              <span>Admin Portal</span>
             </Link>
           )}
 
-          <Link
-            to="/recipes"
-            className="flex items-center gap-1.5 py-1 text-base font-medium text-[#464555] transition-colors hover:text-brand-600"
-          >
-            <span className="material-icons text-[18px]" aria-hidden="true">
-              search
-            </span>
-            <span>Search</span>
-          </Link>
+          {!inAdminView && (
+            <Link
+              to="/recipes"
+              className="flex items-center gap-1.5 py-1 text-[15px] font-medium text-[#464555] transition-colors hover:text-brand-600"
+            >
+              <span className="material-icons text-[18px]" aria-hidden="true">
+                search
+              </span>
+              <span>Search</span>
+            </Link>
+          )}
         </nav>
 
         {/* Right Account Area */}
@@ -118,7 +133,8 @@ export default function Navbar() {
                 onClick={() => setAccountOpen((prev) => !prev)}
                 aria-expanded={accountOpen}
                 className={`relative flex cursor-pointer items-center gap-2.5 rounded-full border bg-white py-1.5 pr-3 pl-2 transition-colors ${
-                  pathname.startsWith("/profile")
+                  pathname.startsWith("/profile") ||
+                  pathname === "/admin/profile"
                     ? "border-brand-600 ring-1 ring-brand-200"
                     : "border-[#e9e7ef] hover:border-[#c7c4d8]"
                 }`}
@@ -136,7 +152,39 @@ export default function Navbar() {
               </button>
 
               {accountOpen && (
-                <div className="absolute right-0 mt-2 w-48 rounded-xl border border-[#e9e7ef] bg-white p-1.5 shadow-lg">
+                <div className="absolute right-0 mt-2 w-52 rounded-xl border border-[#e9e7ef] bg-white p-1.5 shadow-lg">
+                  {isAdmin && (
+                    <>
+                      <Link
+                        to="/admin"
+                        onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#1a1c1f] transition-colors hover:bg-[#f3f3f7] hover:text-brand-600"
+                      >
+                        <span
+                          className="material-icons text-[18px]"
+                          aria-hidden="true"
+                        >
+                          admin_panel_settings
+                        </span>
+                        Admin Dashboard
+                      </Link>
+                      <Link
+                        to="/admin/profile"
+                        onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#1a1c1f] transition-colors hover:bg-[#f3f3f7] hover:text-brand-600"
+                      >
+                        <span
+                          className="material-icons text-[18px]"
+                          aria-hidden="true"
+                        >
+                          manage_accounts
+                        </span>
+                        Admin Profile
+                      </Link>
+                      <div className="my-1 border-t border-[#ededf1]" />
+                    </>
+                  )}
+
                   <Link
                     to="/profile"
                     onClick={() => setAccountOpen(false)}
@@ -176,25 +224,11 @@ export default function Navbar() {
                     </span>
                     Recipes
                   </Link>
-                  {isAdmin && (
-                    <Link
-                      to="/admin"
-                      onClick={() => setAccountOpen(false)}
-                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#1a1c1f] transition-colors hover:bg-[#f3f3f7] hover:text-brand-600"
-                    >
-                      <span
-                        className="material-icons text-[18px]"
-                        aria-hidden="true"
-                      >
-                        admin_panel_settings
-                      </span>
-                      Admin Portal
-                    </Link>
-                  )}
+                  <div className="my-1 border-t border-[#ededf1]" />
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-[#1a1c1f] transition-colors hover:bg-red-50 hover:text-red-600"
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-[#ba1a1a] transition-colors hover:bg-red-50"
                   >
                     <span
                       className="material-icons text-[18px]"
@@ -237,68 +271,64 @@ export default function Navbar() {
       {mobileOpen && (
         <div className="border-t border-[#eeedf3] bg-white md:hidden">
           <div className="flex flex-col gap-1 px-4 py-3">
-            {navLinks.map((link) =>
-              link.isRoute ? (
-                <Link
-                  key={link.label}
-                  to={link.to}
-                  onClick={() => setMobileOpen(false)}
-                  className="rounded-lg px-3 py-2.5 text-base font-medium text-[#1a1c1f] hover:bg-[#f3f3f7]"
-                >
-                  {link.label}
-                </Link>
-              ) : (
-                <a
-                  key={link.label}
-                  href={link.to}
-                  onClick={() => setMobileOpen(false)}
-                  className="rounded-lg px-3 py-2.5 text-base font-medium text-[#464555] hover:bg-[#f3f3f7]"
-                >
-                  {link.label}
-                </a>
-              )
-            )}
+            {activeLinks.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-2 rounded-lg px-3 py-2.5 text-base font-medium ${
+                  isLinkActive(link)
+                    ? "bg-[#f3f3f7] text-brand-600"
+                    : "text-[#1a1c1f] hover:bg-[#f3f3f7]"
+                }`}
+              >
+                {link.icon && (
+                  <span
+                    className="material-icons text-[18px]"
+                    aria-hidden="true"
+                  >
+                    {link.icon}
+                  </span>
+                )}
+                <span>{link.label}</span>
+              </Link>
+            ))}
+
             <div className="mt-2 flex flex-col gap-2 border-t border-[#eeedf3] pt-3">
               {user ? (
                 <>
-                  <p className="px-3 text-sm text-[#464555]">
-                    Signed in as{" "}
-                    <span className="font-semibold text-[#1a1c1f]">
+                  <div className="flex items-center gap-2.5 px-3 py-1">
+                    <Avatar user={user} size="sm" />
+                    <span className="text-sm font-semibold text-[#1a1c1f]">
                       {displayName}
                     </span>
-                  </p>
-                  <Button
-                    as={Link}
-                    to="/profile"
-                    variant="outline"
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    My Profile
-                  </Button>
-                  <Button
-                    as={Link}
-                    to="/dashboard"
-                    variant="outline"
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    Dashboard
-                  </Button>
-                  <Button
-                    as={Link}
-                    to="/recipes"
-                    variant="outline"
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    Recipes
-                  </Button>
+                  </div>
                   {isAdmin && (
                     <Button
                       as={Link}
-                      to="/admin"
+                      to={inAdminView ? "/" : "/admin"}
                       variant="outline"
                       onClick={() => setMobileOpen(false)}
                     >
-                      Admin Portal
+                      {inAdminView ? "View Public Site" : "Admin Portal"}
+                    </Button>
+                  )}
+                  <Button
+                    as={Link}
+                    to={inAdminView ? "/admin/profile" : "/profile"}
+                    variant="outline"
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    {inAdminView ? "Admin Profile" : "My Profile"}
+                  </Button>
+                  {!inAdminView && (
+                    <Button
+                      as={Link}
+                      to="/dashboard"
+                      variant="outline"
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      Dashboard
                     </Button>
                   )}
                   <Button onClick={handleLogout}>Log Out</Button>
