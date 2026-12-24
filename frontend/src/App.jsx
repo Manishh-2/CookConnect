@@ -24,6 +24,7 @@ const EditProfile = lazy(() => import("./pages/EditProfile"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const AdminUsers = lazy(() => import("./pages/AdminUsers"));
 const AdminRecipes = lazy(() => import("./pages/AdminRecipes"));
+const AdminCategories = lazy(() => import("./pages/AdminCategories"));
 const AdminCommunity = lazy(() => import("./pages/AdminCommunity"));
 const AdminModeration = lazy(() => import("./pages/AdminModeration"));
 const AdminProfile = lazy(() => import("./pages/AdminProfile"));
@@ -61,6 +62,7 @@ export default function App() {
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/users" element={<AdminUsers />} />
               <Route path="/admin/recipes" element={<AdminRecipes />} />
+              <Route path="/admin/categories" element={<AdminCategories />} />
               <Route path="/admin/community" element={<AdminCommunity />} />
               <Route path="/admin/moderation" element={<AdminModeration />} />
               <Route path="/admin/profile" element={<AdminProfile />} />

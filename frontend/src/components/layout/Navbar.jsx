@@ -15,6 +15,7 @@ const adminNavLinks = [
   { label: "Dashboard", to: "/admin", icon: "dashboard", exact: true },
   { label: "Users", to: "/admin/users", icon: "group" },
   { label: "Recipes", to: "/admin/recipes", icon: "restaurant_menu" },
+  { label: "Categories", to: "/admin/categories", icon: "category" },
   { label: "Community", to: "/admin/community", icon: "forum" },
   { label: "Moderation", to: "/admin/moderation", icon: "shield" },
 ];
