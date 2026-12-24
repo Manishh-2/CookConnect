@@ -44,13 +44,11 @@ export default function Recipes() {
     () => parseSearchTerms(debouncedSearch),
     [debouncedSearch],
   );
-  const isMultiTermSearch =
-    debouncedSearch.includes(",") || searchTerms.length > 1;
 
   useEffect(() => {
     let ignore = false;
     getRecipes({
-      search: isMultiTermSearch ? "" : debouncedSearch.trim(),
+      search: searchTerms.join(","),
       category,
     })
       .then((data) => {
@@ -68,25 +66,39 @@ export default function Recipes() {
     return () => {
       ignore = true;
     };
-  }, [debouncedSearch, isMultiTermSearch, category]);
+  }, [searchTerms, category]);
 
   const filteredRecipes = useMemo(() => {
-    return recipes.filter((recipe) => {
-      if (isMultiTermSearch && searchTerms.length > 0) {
+    const withScore = recipes
+      .filter((recipe) => {
+        if (searchTerms.length > 0) {
+          const haystack =
+            `${recipe.title} ${recipe.description} ${recipe.ingredients || ""} ${recipe.category} ${recipe.author_name || ""}`.toLowerCase();
+          if (!searchTerms.some((term) => haystack.includes(term))) {
+            return false;
+          }
+        }
+        if (timeFilter === "any") return true;
+        const mins = parseMinutes(recipe.cook_time);
+        if (mins === null) return true;
+        if (timeFilter === "under15") return mins <= 15;
+        if (timeFilter === "under30") return mins <= 30;
+        if (timeFilter === "over30") return mins > 30;
+        return true;
+      })
+      .map((recipe) => {
+        if (searchTerms.length === 0) return { recipe, score: 0 };
         const haystack =
-          `${recipe.title} ${recipe.description} ${recipe.category} ${recipe.author_name || ""}`.toLowerCase();
-        const matchesTerm = searchTerms.some((term) => haystack.includes(term));
-        if (!matchesTerm) return false;
-      }
-      if (timeFilter === "any") return true;
-      const mins = parseMinutes(recipe.cook_time);
-      if (mins === null) return true;
-      if (timeFilter === "under15") return mins <= 15;
-      if (timeFilter === "under30") return mins <= 30;
-      if (timeFilter === "over30") return mins > 30;
-      return true;
-    });
-  }, [recipes, isMultiTermSearch, searchTerms, timeFilter]);
+          `${recipe.title} ${recipe.description} ${recipe.ingredients || ""}`.toLowerCase();
+        const score = searchTerms.filter((t) => haystack.includes(t)).length;
+        return { recipe, score };
+      });
+
+    if (searchTerms.length > 0) {
+      withScore.sort((a, b) => b.score - a.score);
+    }
+    return withScore.map((entry) => entry.recipe);
+  }, [recipes, searchTerms, timeFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRecipes.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -196,6 +208,32 @@ export default function Recipes() {
               </Link>
             </div>
           </div>
+
+          {searchTerms.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#ededf1] pt-3 text-xs">
+              <span className="font-medium text-[#464555]">
+                Matching ingredients / keywords:
+              </span>
+              {searchTerms.map((term, idx) => (
+                <span
+                  key={`${term}-${idx}`}
+                  className="rounded-full bg-[#e2dfff] px-2.5 py-0.5 font-semibold text-brand-800"
+                >
+                  {term}
+                </span>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setPage(1);
+                }}
+                className="cursor-pointer font-semibold text-[#ba1a1a] hover:underline"
+              >
+                Clear
+              </button>
+            </div>
+          )}
         </section>
 
         <Alert type="success">{notice}</Alert>

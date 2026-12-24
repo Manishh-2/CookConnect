@@ -30,6 +30,7 @@ export default function RecipeForm({
     category: initial?.category ?? "Dinner",
     cookTime: initial?.cook_time ?? "",
     description: initial?.description ?? "",
+    ingredients: initial?.ingredients ?? "",
     imageUrl: initial?.image_url ?? "",
   });
   const [imageFile, setImageFile] = useState(null);
@@ -93,6 +94,7 @@ export default function RecipeForm({
         payload.append("category", form.category);
         payload.append("cookTime", form.cookTime.trim());
         payload.append("description", form.description.trim());
+        payload.append("ingredients", form.ingredients.trim());
         payload.append("image", imageFile);
         await onSubmit(payload);
       } else {
@@ -101,6 +103,7 @@ export default function RecipeForm({
           category: form.category,
           cookTime: form.cookTime.trim(),
           description: form.description.trim(),
+          ingredients: form.ingredients.trim(),
           imageUrl: form.imageUrl.trim(),
         });
       }
@@ -233,6 +236,15 @@ export default function RecipeForm({
             </div>
           </div>
         </div>
+
+        <Input
+          id="recipe-ingredients"
+          name="ingredients"
+          label="Key Ingredients (comma-separated)"
+          placeholder="e.g. garlic, pasta, parmesan, olive oil, basil"
+          value={form.ingredients}
+          onChange={handleChange}
+        />
 
         <div className="flex flex-col gap-1.5">
           <label

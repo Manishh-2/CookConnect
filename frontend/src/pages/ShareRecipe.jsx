@@ -157,6 +157,11 @@ export default function ShareRecipe() {
 
     setSubmitting(true);
     try {
+      const ingredientsText = ingredients
+        .map((item) => item.name.trim())
+        .filter(Boolean)
+        .join(", ");
+
       let created;
       if (imageFile) {
         const payload = new FormData();
@@ -164,6 +169,7 @@ export default function ShareRecipe() {
         payload.append("category", category);
         payload.append("cookTime", cookTime.trim());
         payload.append("description", description.trim());
+        payload.append("ingredients", ingredientsText);
         payload.append("image", imageFile);
         created = await createRecipe(payload);
       } else {
@@ -172,6 +178,7 @@ export default function ShareRecipe() {
           category,
           cookTime: cookTime.trim(),
           description: description.trim(),
+          ingredients: ingredientsText,
           imageUrl: imageUrl.trim(),
         });
       }
