@@ -12,7 +12,6 @@ const INITIAL_CATEGORIES = [
     description:
       "Fast energizers, smoothie bowls, egg dishes, and dorm-friendly morning staples.",
     iconUrl: "/icons/breakfast.svg",
-    status: "Active",
   },
   {
     id: 2,
@@ -22,7 +21,6 @@ const INITIAL_CATEGORIES = [
     description:
       "Fresh grain bowls, wraps, salads, and packable midday meals under 20 minutes.",
     iconUrl: "/icons/lunch.svg",
-    status: "Active",
   },
   {
     id: 3,
@@ -32,7 +30,6 @@ const INITIAL_CATEGORIES = [
     description:
       "Hearty one-pan pastas, stir-fries, curries, and weeknight student classics.",
     iconUrl: "/icons/dinner.svg",
-    status: "Active",
   },
   {
     id: 4,
@@ -42,7 +39,6 @@ const INITIAL_CATEGORIES = [
     description:
       "Crunchy air-fryer bites, quick dips, and late-night fuel with minimal cleanup.",
     iconUrl: "/icons/snacks.svg",
-    status: "Active",
   },
   {
     id: 5,
@@ -52,7 +48,6 @@ const INITIAL_CATEGORIES = [
     description:
       "Mug cakes, molten lava pots, no-bake treats, and easy weekend bakes.",
     iconUrl: "/icons/desserts.svg",
-    status: "Active",
   },
 ];
 
@@ -77,14 +72,12 @@ const EMPTY_FORM = {
   subtitle: "",
   description: "",
   iconUrl: "/icons/dinner.svg",
-  status: "Active",
 };
 
 export default function AdminCategories() {
   const [categories, setCategories] = useState(INITIAL_CATEGORIES);
   const [recipeCounts, setRecipeCounts] = useState({});
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
   const [notice, setNotice] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
@@ -116,7 +109,6 @@ export default function AdminCategories() {
   const filteredCategories = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
     return categories.filter((cat) => {
-      if (statusFilter !== "All" && cat.status !== statusFilter) return false;
       if (!q) return true;
       return (
         cat.name.toLowerCase().includes(q) ||
@@ -124,7 +116,7 @@ export default function AdminCategories() {
         cat.description.toLowerCase().includes(q)
       );
     });
-  }, [categories, debouncedSearch, statusFilter]);
+  }, [categories, debouncedSearch]);
 
   function openCreateModal() {
     setEditingId(null);
@@ -140,7 +132,6 @@ export default function AdminCategories() {
       subtitle: cat.subtitle,
       description: cat.description,
       iconUrl: cat.iconUrl,
-      status: cat.status,
     });
     setFormError("");
     setModalOpen(true);
@@ -177,7 +168,6 @@ export default function AdminCategories() {
                   form.description.trim() ||
                   "Community recipes grouped under this category.",
                 iconUrl: form.iconUrl,
-                status: form.status,
               }
             : cat,
         ),
@@ -193,7 +183,6 @@ export default function AdminCategories() {
           form.description.trim() ||
           "Community recipes grouped under this category.",
         iconUrl: form.iconUrl,
-        status: form.status,
       };
       setCategories((prev) => [...prev, created]);
       setNotice(`Created category "${created.name}".`);
@@ -202,23 +191,16 @@ export default function AdminCategories() {
     setModalOpen(false);
   }
 
-  function handleToggleStatus(cat) {
-    const nextStatus = cat.status === "Active" ? "Hidden" : "Active";
-    setCategories((prev) =>
-      prev.map((item) =>
-        item.id === cat.id ? { ...item, status: nextStatus } : item,
-      ),
-    );
-    setNotice(`Category "${cat.name}" marked as ${nextStatus}.`);
-  }
-
   function handleDelete(cat) {
     setCategories((prev) => prev.filter((item) => item.id !== cat.id));
     setConfirmDeleteId(null);
     setNotice(`Deleted category "${cat.name}".`);
   }
 
-  const activeCount = categories.filter((c) => c.status === "Active").length;
+  const totalTaggedRecipes = Object.values(recipeCounts).reduce(
+    (sum, n) => sum + n,
+    0,
+  );
 
   return (
     <div className="mx-auto my-6 w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 2xl:max-w-[1760px]">
@@ -250,7 +232,7 @@ export default function AdminCategories() {
         <Alert type="success">{notice}</Alert>
 
         {/* Stats Row */}
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="rounded-xl border border-[#e3e1eb] bg-[#faf9f6] p-5">
             <p className="text-xs font-medium text-[#777587]">
               Total Categories
@@ -261,23 +243,15 @@ export default function AdminCategories() {
           </div>
           <div className="rounded-xl border border-[#e3e1eb] bg-[#faf9f6] p-5">
             <p className="text-xs font-medium text-[#777587]">
-              Active on Storefront
+              Total Tagged Recipes
             </p>
             <p className="mt-1 font-display text-2xl font-bold text-brand-700">
-              {activeCount}
-            </p>
-          </div>
-          <div className="rounded-xl border border-[#e3e1eb] bg-[#faf9f6] p-5">
-            <p className="text-xs font-medium text-[#777587]">
-              Hidden Categories
-            </p>
-            <p className="mt-1 font-display text-2xl font-bold text-[#464555]">
-              {categories.length - activeCount}
+              {totalTaggedRecipes}
             </p>
           </div>
         </section>
 
-        {/* Search & Status Toolbar */}
+        {/* Search Toolbar */}
         <section className="flex flex-col gap-3 rounded-xl border border-[#c7c4d8] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative flex-1 sm:max-w-md">
             <span
@@ -295,34 +269,25 @@ export default function AdminCategories() {
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            {["All", "Active", "Hidden"].map((status) => (
-              <button
-                key={status}
-                type="button"
-                onClick={() => setStatusFilter(status)}
-                className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                  statusFilter === status
-                    ? "bg-brand-600 text-white"
-                    : "border border-[#d8d6e2] bg-white text-[#464555] hover:border-brand-600 hover:text-brand-600"
-                }`}
-              >
-                {status}
-              </button>
-            ))}
-          </div>
+          <span className="text-xs font-medium text-[#464555]">
+            Showing{" "}
+            <strong className="text-[#1a1c1f]">
+              {filteredCategories.length}
+            </strong>{" "}
+            of <strong className="text-[#1a1c1f]">{categories.length}</strong>{" "}
+            categories
+          </span>
         </section>
 
         {/* Categories Table */}
         <section className="overflow-hidden rounded-xl border border-[#c7c4d8] bg-white">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+            <table className="w-full min-w-[640px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-[#c7c4d8] bg-[#f3f3f7] text-xs font-semibold uppercase tracking-wide text-[#464555]">
                   <th className="px-4 py-3.5">Category</th>
                   <th className="px-4 py-3.5">Description</th>
                   <th className="px-4 py-3.5">Recipes</th>
-                  <th className="px-4 py-3.5">Status</th>
                   <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
@@ -330,10 +295,10 @@ export default function AdminCategories() {
                 {filteredCategories.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={5}
+                      colSpan={4}
                       className="px-4 py-8 text-center text-sm text-[#464555]"
                     >
-                      No categories match your current filter.
+                      No categories match your current search.
                     </td>
                   </tr>
                 ) : (
@@ -374,27 +339,6 @@ export default function AdminCategories() {
                           <span className="inline-flex rounded-full bg-[#f0efff] px-2.5 py-0.5 text-xs font-semibold text-brand-700">
                             {count} {count === 1 ? "recipe" : "recipes"}
                           </span>
-                        </td>
-
-                        <td className="px-4 py-4">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleStatus(cat)}
-                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                              cat.status === "Active"
-                                ? "bg-[#ecfdf5] text-[#047857]"
-                                : "bg-[#f3f3f7] text-[#666473]"
-                            }`}
-                          >
-                            <span
-                              className={`size-1.5 rounded-full ${
-                                cat.status === "Active"
-                                  ? "bg-[#10b981]"
-                                  : "bg-[#9a98a6]"
-                              }`}
-                            />
-                            {cat.status}
-                          </button>
                         </td>
 
                         <td className="px-4 py-4 text-right">
@@ -522,49 +466,27 @@ export default function AdminCategories() {
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <label
-                    htmlFor="cat-icon"
-                    className="text-sm font-medium text-[#1a1c1f]"
-                  >
-                    SVG Icon
-                  </label>
-                  <select
-                    id="cat-icon"
-                    value={form.iconUrl}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, iconUrl: e.target.value }))
-                    }
-                    className="h-11 rounded-lg border border-[#c7c4d8] bg-white px-3.5 text-sm text-[#1a1c1f] outline-none focus:border-brand-600"
-                  >
-                    {ICON_CHOICES.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label
-                    htmlFor="cat-status"
-                    className="text-sm font-medium text-[#1a1c1f]"
-                  >
-                    Visibility
-                  </label>
-                  <select
-                    id="cat-status"
-                    value={form.status}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, status: e.target.value }))
-                    }
-                    className="h-11 rounded-lg border border-[#c7c4d8] bg-white px-3.5 text-sm text-[#1a1c1f] outline-none focus:border-brand-600"
-                  >
-                    <option value="Active">Active</option>
-                    <option value="Hidden">Hidden</option>
-                  </select>
-                </div>
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="cat-icon"
+                  className="text-sm font-medium text-[#1a1c1f]"
+                >
+                  SVG Icon
+                </label>
+                <select
+                  id="cat-icon"
+                  value={form.iconUrl}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, iconUrl: e.target.value }))
+                  }
+                  className="h-11 rounded-lg border border-[#c7c4d8] bg-white px-3.5 text-sm text-[#1a1c1f] outline-none focus:border-brand-600"
+                >
+                  {ICON_CHOICES.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="flex flex-col gap-1.5">
