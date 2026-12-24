@@ -113,21 +113,9 @@ export default function AdminProfile() {
                 />
 
                 <div className="flex flex-col gap-1.5">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <h2 className="font-display text-2xl font-bold text-[#1a1c1f]">
-                      {displayName}
-                    </h2>
-                    <span className="rounded-full bg-brand-600 px-2.5 py-0.5 text-xs font-medium text-white">
-                      Super Administrator
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#a7f3d0] bg-[#ecfdf5] px-2.5 py-0.5 text-xs font-medium text-[#047857]">
-                      <span>Active</span>
-                      <span
-                        className="size-1.5 rounded-full bg-[#10b981]"
-                        aria-hidden="true"
-                      />
-                    </span>
-                  </div>
+                  <h2 className="font-display text-2xl font-bold text-[#1a1c1f]">
+                    {displayName}
+                  </h2>
 
                   <p className="flex items-center gap-1.5 text-sm text-[#464555]">
                     <span
@@ -375,16 +363,13 @@ export default function AdminProfile() {
         {/* Optional Admin Profile Picture Card */}
         <section className="grid grid-cols-1 items-center gap-6 rounded-2xl border border-[#c7c4d8] bg-white p-6 sm:p-8 lg:grid-cols-[1fr_340px]">
           <div className="flex flex-col gap-2">
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#f3f3f7] px-3 py-0.5 text-xs font-medium text-[#4a3fe5]">
-              Optional for Administrators
-            </span>
             <h2 className="font-display text-xl font-semibold text-[#1a1c1f]">
               Admin Profile Picture
             </h2>
             <p className="max-w-xl text-sm leading-relaxed text-[#464555]">
-              Regular CookConnect users must maintain a profile picture, while
-              administrators can optionally upload or remove a profile photo at
-              any time.
+              Optional for administrators. Regular CookConnect users must
+              maintain a profile picture, while administrators can upload or
+              remove a profile photo at any time.
             </p>
           </div>
           <AvatarUploader />
