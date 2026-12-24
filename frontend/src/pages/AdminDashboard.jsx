@@ -139,7 +139,7 @@ export default function AdminDashboard() {
 
   async function handleLogout() {
     await logout();
-    navigate("/login");
+    navigate("/login", { replace: true, state: null });
   }
 
   const adminName = user?.full_name || "Admin User";
@@ -151,21 +151,25 @@ export default function AdminDashboard() {
       label: "Total Users",
       value: loading ? "..." : usersCount.toLocaleString(),
       icon: "people",
+      to: "/admin/users",
     },
     {
       label: "Total Recipes",
       value: loading ? "..." : recipes.length.toLocaleString(),
       icon: "restaurant_menu",
+      to: "/admin/recipes",
     },
     {
       label: "Total Community Posts",
       value: INITIAL_COMMUNITY_ACTIVITY.length.toLocaleString(),
       icon: "forum",
+      to: "/admin/community",
     },
     {
       label: "Pending Reviews",
       value: moderationItems.length.toLocaleString(),
       icon: "rate_review",
+      to: "/admin/moderation",
     },
   ];
 
@@ -173,59 +177,40 @@ export default function AdminDashboard() {
     <div className="mx-auto my-6 w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 2xl:max-w-[1760px]">
       <div className="flex flex-col gap-8 rounded-2xl bg-white p-5 sm:p-8">
         {/* Top Welcome Header */}
-        <section className="flex flex-col justify-between gap-4 border-b border-[#e2e2e6] pb-6 lg:flex-row lg:items-center">
-          <div className="flex flex-col gap-1">
-            <h1 className="flex items-center gap-2.5 font-display text-2xl font-bold text-[#1a1c1f] sm:text-4xl">
-              <span>Welcome back, {adminName}!</span>
-              <img
-                src="/icons/wave.svg"
-                alt=""
-                width={32}
-                height={32}
-                aria-hidden="true"
-                className="size-7 sm:size-8"
-              />
-            </h1>
-            <p className="text-sm text-[#464555] sm:text-base">
-              Manage platform users, recipes, community discussions, and content
-              moderation.
-            </p>
-          </div>
-
-          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[#e2e2e6] bg-white px-3 py-1.5">
-            <span
-              className="size-2 rounded-full bg-[#10b981]"
-              aria-hidden="true"
-            />
-            <span className="text-xs font-medium text-[#464555]">
-              System Status: Normal &bull; Database Active
-            </span>
-          </div>
+        <section className="flex flex-col gap-1 border-b border-[#e2e2e6] pb-6">
+          <h1 className="font-display text-2xl font-bold text-[#1a1c1f] sm:text-4xl">
+            Welcome back, {adminName}!
+          </h1>
+          <p className="text-sm text-[#464555] sm:text-base">
+            Manage platform users, recipes, community discussions, and content
+            moderation.
+          </p>
         </section>
 
         <Alert>{error}</Alert>
 
-        {/* 4 KPI Stat Cards */}
+        {/* 4 Clickable KPI Stat Cards */}
         <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {statCards.map((stat) => (
-            <div
+            <Link
               key={stat.label}
-              className="flex items-start justify-between rounded-xl border border-[#e2e2e6] bg-white p-5"
+              to={stat.to}
+              className="group flex items-start justify-between rounded-xl border border-[#e2e2e6] bg-white p-5 transition-colors hover:border-brand-300 hover:bg-[#f6f5ff]"
             >
               <div className="flex flex-col gap-2">
-                <p className="text-xs font-medium text-[#464555]">
+                <p className="text-xs font-medium text-[#464555] transition-colors group-hover:text-brand-700">
                   {stat.label}
                 </p>
                 <p className="font-display text-3xl font-bold text-[#1a1c1f] sm:text-4xl">
                   {stat.value}
                 </p>
               </div>
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-brand-700">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-brand-700 transition-colors group-hover:bg-brand-600 group-hover:text-white">
                 <span className="material-icons text-[24px]" aria-hidden="true">
                   {stat.icon}
                 </span>
               </div>
-            </div>
+            </Link>
           ))}
         </section>
 
