@@ -39,16 +39,7 @@ export default function Dashboard() {
           <div className="flex items-center gap-4">
             <Avatar user={profile || user} size="md" className="size-14" />
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#c7c4d8] bg-[#f3f3f7] px-3 py-0.5">
-                <span className="text-xs font-medium text-brand-800">
-                  Signed in
-                </span>
-                <span
-                  className="size-2 rounded-full bg-brand-600"
-                  aria-hidden="true"
-                />
-              </div>
-              <h1 className="mt-2 font-display text-2xl font-bold text-[#1a1c1f] sm:text-3xl">
+              <h1 className="font-display text-2xl font-bold text-[#1a1c1f] sm:text-3xl">
                 Welcome, {displayName}
               </h1>
               <p className="mt-1 text-sm text-[#464555]">
