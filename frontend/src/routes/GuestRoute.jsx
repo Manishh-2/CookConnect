@@ -14,9 +14,15 @@ export default function GuestRoute() {
   }
 
   if (user) {
-    const defaultPath = user.role === "admin" ? "/admin" : "/dashboard";
-    const destination = location.state?.from?.pathname || defaultPath;
-    return <Navigate to={destination} replace />;
+    const isAdmin = user.role === "admin";
+    const defaultPath = isAdmin ? "/admin" : "/";
+    const fromPath = location.state?.from?.pathname;
+
+    const canUseFrom =
+      Boolean(fromPath) &&
+      (isAdmin ? fromPath.startsWith("/admin") : !fromPath.startsWith("/admin"));
+
+    return <Navigate to={canUseFrom ? fromPath : defaultPath} replace />;
   }
 
   return <Outlet />;
