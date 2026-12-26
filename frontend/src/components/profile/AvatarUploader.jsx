@@ -5,7 +5,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { removeAvatar, uploadAvatar } from "../../api/profile";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_SIZE = 2 * 1024 * 1024;
+const MAX_SIZE = 4 * 1024 * 1024;
 
 export default function AvatarUploader() {
   const { user, isAdmin, updateUser } = useAuth();
@@ -46,7 +46,7 @@ export default function AvatarUploader() {
     }
     if (chosen.size > MAX_SIZE) {
       clearFile();
-      setError("The image must be smaller than 2 MB.");
+      setError("The image must be smaller than 4 MB.");
       return;
     }
 
@@ -119,8 +119,8 @@ export default function AvatarUploader() {
 
       <p className="text-center text-xs font-medium text-[#464555]">
         {isAdmin
-          ? "Optional for admin accounts. JPG, PNG, or WebP up to 2 MB."
-          : "Required for member accounts. JPG, PNG, or WebP up to 2 MB."}
+          ? "Optional for admin accounts. JPG, PNG, or WebP up to 4 MB."
+          : "Required for member accounts. JPG, PNG, or WebP up to 4 MB."}
       </p>
 
       <input

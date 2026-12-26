@@ -39,7 +39,7 @@ function createUploader({ folder, types, maxSize, field }) {
 export const uploadAvatar = createUploader({
   folder: "avatars",
   types: IMAGE_TYPES,
-  maxSize: 2 * 1024 * 1024,
+  maxSize: 4 * 1024 * 1024,
   field: "avatar",
 });
 
