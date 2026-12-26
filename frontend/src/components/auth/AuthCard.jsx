@@ -93,12 +93,6 @@ export default function AuthCard({
 
         {/* Right Form Card Column (Above the Fold on Mobile & Tablet) */}
         <section className="relative flex items-center justify-center bg-[#f9f9fd] px-4 py-8 sm:px-6 sm:py-12 lg:px-8 xl:px-12">
-          {/* Subtle mobile background accent */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-16 -right-16 size-56 rounded-full bg-[#efefff] lg:hidden"
-          />
-
           <div className="relative z-10 w-full max-w-[448px] rounded-xl border border-[#c7c4d8] bg-white p-5 shadow-xs sm:p-8 xl:p-10">
             <div className="flex flex-col gap-1">
               <h2 className="font-display text-xl font-bold text-[#1a1c1f] sm:text-2xl">
