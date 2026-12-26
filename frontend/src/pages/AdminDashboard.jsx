@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Alert from "../components/ui/Alert";
+import Avatar from "../components/ui/Avatar";
 import { useAuth } from "../hooks/useAuth";
 import { getAllUsers } from "../api/admin";
 import { deleteRecipe, getRecipes } from "../api/recipes";
@@ -71,14 +72,6 @@ const INITIAL_MODERATION_ITEMS = [
   },
 ];
 
-function getInitials(name = "Admin") {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return name.slice(0, 2).toUpperCase() || "AD";
-}
-
 function formatDate(dateString) {
   if (!dateString) return "Recently";
   return new Date(dateString).toLocaleDateString("en-US", {
@@ -144,7 +137,6 @@ export default function AdminDashboard() {
 
   const adminName = user?.full_name || "Admin User";
   const adminEmail = user?.email || "admin@cookconnect.com";
-  const adminInitials = getInitials(adminName);
 
   const statCards = [
     {
@@ -482,9 +474,7 @@ export default function AdminDashboard() {
             {/* Admin User Profile Quick Card */}
             <section className="flex flex-col gap-4 rounded-xl border border-[#e2e2e6] bg-white p-5">
               <div className="flex items-center gap-3">
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-100 text-lg font-bold text-brand-700">
-                  {adminInitials}
-                </span>
+                <Avatar user={user} size="md" />
                 <div className="min-w-0">
                   <p className="truncate font-display text-base font-semibold text-[#1a1c1f]">
                     {adminName}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Alert from "../components/ui/Alert";
+import Avatar from "../components/ui/Avatar";
 import { useAuth } from "../hooks/useAuth";
 import { useDebounce } from "../hooks/useDebounce";
 import { createAdminUser, deleteUserById, getAllUsers } from "../api/admin";
@@ -18,14 +19,6 @@ const EMPTY_CREATE_FORM = {
   password: "",
   role: "user",
 };
-
-function getInitials(name = "User") {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return name.slice(0, 2).toUpperCase() || "U";
-}
 
 function formatDate(dateString) {
   if (!dateString) return "-";
@@ -309,7 +302,6 @@ export default function AdminUsers() {
                 {!loading &&
                   paginatedUsers.map((account) => {
                     const name = account.full_name || "User";
-                    const initials = getInitials(name);
                     const isAdminRole = account.role === "admin";
                     const isSelf = account.id === currentUser?.id;
 
@@ -320,15 +312,11 @@ export default function AdminUsers() {
                       >
                         <td className="px-4 py-3.5">
                           <div className="flex items-center gap-3">
-                            <span
-                              className={`flex size-9 shrink-0 items-center justify-center rounded-full border font-display text-sm font-semibold ${
-                                isAdminRole
-                                  ? "border-brand-600 bg-brand-600 text-white"
-                                  : "border-[#c3c0ff] bg-brand-100 text-[#331ed1]"
-                              }`}
-                            >
-                              {initials}
-                            </span>
+                            <Avatar
+                              user={account}
+                              size="sm"
+                              className="size-9"
+                            />
                             <span className="font-display text-[15px] font-semibold text-[#1a1c1f]">
                               {name}
                             </span>
@@ -503,9 +491,11 @@ export default function AdminUsers() {
             {/* Modal Body */}
             <div className="flex flex-col gap-5 p-6">
               <div className="flex items-center gap-4">
-                <span className="flex size-14 shrink-0 items-center justify-center rounded-full border border-[#c3c0ff] bg-brand-100 font-display text-xl font-bold text-[#331ed1]">
-                  {getInitials(selectedUser.full_name)}
-                </span>
+                <Avatar
+                  user={selectedUser}
+                  size="md"
+                  className="size-14"
+                />
                 <div className="min-w-0">
                   <h3 className="truncate font-display text-lg font-semibold text-[#1a1c1f]">
                     {selectedUser.full_name}
