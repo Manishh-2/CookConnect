@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Alert from "../components/ui/Alert";
+import Avatar from "../components/ui/Avatar";
 import CookingExperiences from "../components/community/CookingExperiences";
 import { useAuth } from "../hooks/useAuth";
 import { useDebounce } from "../hooks/useDebounce";
@@ -12,6 +13,7 @@ import {
   getCommunityPosts,
   updateCommunityPost,
 } from "../api/community";
+import { submitModerationReport } from "../api/moderation";
 import { createChatSocket } from "../api/socket";
 import { uploadUrl } from "../utils/urls";
 
@@ -44,12 +46,21 @@ function normalizeChatMessage(row, currentUserId) {
     userId: row.user_id ?? null,
     initials: getInitials(author),
     author,
+    avatarPath: row.avatar_path || "",
     badge: row.author_role === "admin" ? "Admin" : null,
     time: formatChatTime(row.created_at),
     text: row.text,
     isOwn,
   };
 }
+
+const CHAT_REPORT_REASONS = [
+  "Spam / off-topic",
+  "Abusive or disrespectful language",
+  "Scam / misleading link",
+  "Inappropriate profile picture",
+  "Other guideline violation",
+];
 
 function getInitials(name = "Chef") {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -139,9 +150,31 @@ export default function Community() {
   const [chatError, setChatError] = useState("");
   const [onlineCount, setOnlineCount] = useState(0);
   const [typingUsers, setTypingUsers] = useState([]);
+  const [cooldown, setCooldown] = useState(0);
+  const [openMenuId, setOpenMenuId] = useState(null);
+  const [reportTarget, setReportTarget] = useState(null);
+  const [reportReason, setReportReason] = useState(CHAT_REPORT_REASONS[0]);
+  const [reportSubmitting, setReportSubmitting] = useState(false);
   const socketRef = useRef(null);
   const typingTimerRef = useRef(null);
   const chatEndRef = useRef(null);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => {
+      setCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    function closeMenu() {
+      setOpenMenuId(null);
+    }
+    document.addEventListener("click", closeMenu);
+    return () => document.removeEventListener("click", closeMenu);
+  }, [openMenuId]);
 
   const debouncedSearch = useDebounce(search, 250);
 
@@ -415,7 +448,7 @@ export default function Community() {
   function handleSendChat(e) {
     e.preventDefault();
     const text = chatInput.trim();
-    if (!text) return;
+    if (!text || cooldown > 0) return;
     const socket = socketRef.current;
     if (!socket?.connected) {
       setChatError("Not connected to live chat. Please wait a moment.");
@@ -426,20 +459,73 @@ export default function Community() {
     socket.emit("chat:send", { text }, (res) => {
       if (res && !res.ok) {
         setChatError(res.error || "Could not send message.");
+        if (res.retryAfterMs) {
+          setCooldown(Math.ceil(res.retryAfterMs / 1000));
+        }
         return;
       }
       setChatInput("");
+      setCooldown(5);
     });
   }
 
   function handleDeleteChatMessage(id) {
     const socket = socketRef.current;
     if (!socket?.connected) return;
+    setOpenMenuId(null);
     socket.emit("chat:delete", { id }, (res) => {
       if (res && !res.ok) {
         setChatError(res.error || "Could not delete message.");
       }
     });
+  }
+
+  function openReportModal(msg, kind = "chat") {
+    setOpenMenuId(null);
+    setReportTarget({
+      targetType: kind,
+      targetId: msg.id,
+      reportedUserId: msg.userId,
+      targetLabel:
+        kind === "profile"
+          ? `Profile picture of ${msg.author}`
+          : `Live chat message by ${msg.author}`,
+      targetExcerpt: kind === "profile" ? `User: ${msg.author}` : msg.text,
+    });
+    setReportReason(
+      kind === "profile"
+        ? "Inappropriate profile picture"
+        : CHAT_REPORT_REASONS[0],
+    );
+  }
+
+  async function handleSubmitReport(e) {
+    e.preventDefault();
+    if (!reportTarget) return;
+    setReportSubmitting(true);
+    setChatError("");
+    try {
+      await submitModerationReport({
+        ...reportTarget,
+        reason: reportReason,
+      });
+      setReportTarget(null);
+      setNotice("Report submitted. Thank you for helping keep CookConnect safe.");
+    } catch (err) {
+      setChatError(err.message || "Could not submit report.");
+    } finally {
+      setReportSubmitting(false);
+    }
+  }
+
+  async function handleCopyChatText(text) {
+    setOpenMenuId(null);
+    try {
+      await navigator.clipboard.writeText(text);
+      setNotice("Message copied to clipboard.");
+    } catch {
+      // Ignore clipboard permission errors
+    }
   }
 
   return (
@@ -746,7 +832,7 @@ export default function Community() {
               <p>
                 <strong className="text-[#1a1c1f]">Note:</strong> Real-time
                 messages are saved and visible to members of the CookConnect
-                community. Keep discussions friendly and focused on cooking!
+                community. Slow mode (5s) helps keep chat readable for everyone.
               </p>
             </div>
 
@@ -770,22 +856,112 @@ export default function Community() {
               ) : (
                 messages.map((msg) => {
                   const canDelete = isAdmin || msg.isOwn;
-                  return msg.isOwn ? (
+                  const menuOpen = openMenuId === msg.id;
+                  const avatarUser = {
+                    full_name: msg.author,
+                    avatar_path: msg.avatarPath,
+                  };
+
+                  const actionMenu = (
                     <div
-                      key={msg.id}
-                      className="flex items-start justify-end gap-3"
+                      className="relative"
+                      onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="flex max-w-xl flex-col items-end gap-1.5">
-                        <div className="flex items-center gap-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenMenuId(menuOpen ? null : msg.id)
+                        }
+                        aria-label="Message actions"
+                        aria-expanded={menuOpen}
+                        className="flex size-7 cursor-pointer items-center justify-center rounded-md text-[#777587] opacity-70 transition-colors hover:bg-[#ededf1] hover:text-[#1a1c1f] hover:opacity-100"
+                      >
+                        <span
+                          className="material-icons text-[18px]"
+                          aria-hidden="true"
+                        >
+                          more_vert
+                        </span>
+                      </button>
+
+                      {menuOpen && (
+                        <div
+                          className={`absolute top-8 z-20 w-48 rounded-xl border border-[#e3e1eb] bg-white p-1.5 shadow-lg ${
+                            msg.isOwn ? "right-0" : "left-0"
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleCopyChatText(msg.text)}
+                            className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[#1a1c1f] hover:bg-[#f3f3f7]"
+                          >
+                            <span
+                              className="material-icons text-[16px] text-[#777587]"
+                              aria-hidden="true"
+                            >
+                              content_copy
+                            </span>
+                            <span>Copy Message</span>
+                          </button>
+
+                          {!msg.isOwn && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => openReportModal(msg, "chat")}
+                                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[#93000a] hover:bg-red-50"
+                              >
+                                <span
+                                  className="material-icons text-[16px]"
+                                  aria-hidden="true"
+                                >
+                                  flag
+                                </span>
+                                <span>Report Message</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openReportModal(msg, "profile")}
+                                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[#93000a] hover:bg-red-50"
+                              >
+                                <span
+                                  className="material-icons text-[16px]"
+                                  aria-hidden="true"
+                                >
+                                  account_circle
+                                </span>
+                                <span>Report Profile Picture</span>
+                              </button>
+                            </>
+                          )}
+
                           {canDelete && (
                             <button
                               type="button"
                               onClick={() => handleDeleteChatMessage(msg.id)}
-                              className="cursor-pointer text-[11px] font-medium text-[#ba1a1a] hover:underline"
+                              className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[#ba1a1a] hover:bg-red-50"
                             >
-                              Delete
+                              <span
+                                className="material-icons text-[16px]"
+                                aria-hidden="true"
+                              >
+                                delete
+                              </span>
+                              <span>Delete Message</span>
                             </button>
                           )}
+                        </div>
+                      )}
+                    </div>
+                  );
+
+                  return msg.isOwn ? (
+                    <div
+                      key={msg.id}
+                      className="group flex items-start justify-end gap-3"
+                    >
+                      <div className="flex max-w-xl flex-col items-end gap-1.5">
+                        <div className="flex items-center gap-2 text-xs">
                           <span className="text-[#777587]">{msg.time}</span>
                           <span className="rounded bg-brand-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                             You
@@ -794,19 +970,21 @@ export default function Community() {
                             {msg.author}
                           </span>
                         </div>
-                        <div className="rounded-xl bg-brand-600 px-4 py-3 text-sm leading-relaxed text-white">
-                          {msg.text}
+                        <div className="flex items-center gap-1.5">
+                          {actionMenu}
+                          <div className="rounded-xl bg-brand-600 px-4 py-3 text-sm leading-relaxed text-white">
+                            {msg.text}
+                          </div>
                         </div>
                       </div>
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
-                        {msg.initials}
-                      </span>
+                      <Avatar user={avatarUser} size="sm" className="size-9" />
                     </div>
                   ) : (
-                    <div key={msg.id} className="flex items-start gap-3">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#e8e8ec] text-xs font-bold text-[#464555]">
-                        {msg.initials}
-                      </span>
+                    <div
+                      key={msg.id}
+                      className="group flex items-start gap-3"
+                    >
+                      <Avatar user={avatarUser} size="sm" className="size-9" />
                       <div className="flex max-w-xl flex-col gap-1.5">
                         <div className="flex items-center gap-2 text-xs">
                           <span className="font-display font-semibold text-[#1a1c1f]">
@@ -818,18 +996,12 @@ export default function Community() {
                             </span>
                           )}
                           <span className="text-[#777587]">{msg.time}</span>
-                          {canDelete && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteChatMessage(msg.id)}
-                              className="cursor-pointer text-[11px] font-medium text-[#ba1a1a] hover:underline"
-                            >
-                              Delete
-                            </button>
-                          )}
                         </div>
-                        <div className="rounded-xl border border-[#e2e2e6] bg-white px-4 py-3 text-sm leading-relaxed text-[#1a1c1f]">
-                          {msg.text}
+                        <div className="flex items-center gap-1.5">
+                          <div className="rounded-xl border border-[#e2e2e6] bg-white px-4 py-3 text-sm leading-relaxed text-[#1a1c1f]">
+                            {msg.text}
+                          </div>
+                          {actionMenu}
                         </div>
                       </div>
                     </div>
@@ -856,20 +1028,28 @@ export default function Community() {
                   value={chatInput}
                   onChange={handleChatInputChange}
                   maxLength={500}
-                  placeholder="Type a message to the community... (Press Enter to send)"
+                  placeholder={
+                    cooldown > 0
+                      ? `Slow mode active — you can send again in ${cooldown}s...`
+                      : "Type a message to the community... (Press Enter to send)"
+                  }
                   className="h-11 min-w-0 flex-1 rounded-lg border border-[#c7c4d8] bg-white px-4 text-base text-[#1a1c1f] outline-none placeholder:text-[#8c8d8f] focus:border-brand-600 focus:ring-2 focus:ring-brand-100 sm:text-sm"
                 />
                 <button
                   type="submit"
-                  disabled={chatStatus !== "connected" || !chatInput.trim()}
+                  disabled={
+                    chatStatus !== "connected" ||
+                    cooldown > 0 ||
+                    !chatInput.trim()
+                  }
                   className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  <span>Send</span>
+                  <span>{cooldown > 0 ? `Wait ${cooldown}s` : "Send"}</span>
                   <span
                     className="material-icons text-[16px]"
                     aria-hidden="true"
                   >
-                    send
+                    {cooldown > 0 ? "timer" : "send"}
                   </span>
                 </button>
               </div>
@@ -877,6 +1057,93 @@ export default function Community() {
           </section>
         )}
       </div>
+
+      {/* Report Message / Profile Picture Modal */}
+      {reportTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="report-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setReportTarget(null)}
+        >
+          <div
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-[#c7c4d8] bg-white shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#ededf1] px-6 py-4">
+              <h2
+                id="report-modal-title"
+                className="font-display text-lg font-bold text-[#1a1c1f]"
+              >
+                Submit Report
+              </h2>
+              <button
+                type="button"
+                onClick={() => setReportTarget(null)}
+                aria-label="Close report modal"
+                className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-[#777587] hover:bg-[#f3f3f7]"
+              >
+                <span className="material-icons text-[20px]">close</span>
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleSubmitReport}
+              className="flex flex-col gap-4 p-6"
+            >
+              <div className="rounded-lg border border-[#e3e1eb] bg-[#f9f9fd] p-3 text-xs">
+                <p className="font-semibold text-[#1a1c1f]">
+                  {reportTarget.targetLabel}
+                </p>
+                {reportTarget.targetExcerpt && (
+                  <p className="mt-1 line-clamp-2 text-[#464555]">
+                    {reportTarget.targetExcerpt}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="report-reason"
+                  className="text-sm font-medium text-[#1a1c1f]"
+                >
+                  Reason for reporting
+                </label>
+                <select
+                  id="report-reason"
+                  value={reportReason}
+                  onChange={(e) => setReportReason(e.target.value)}
+                  className="h-11 rounded-lg border border-[#c7c4d8] bg-white px-3.5 text-sm text-[#1a1c1f] outline-none focus:border-brand-600"
+                >
+                  {CHAT_REPORT_REASONS.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setReportTarget(null)}
+                  className="h-10 cursor-pointer rounded-lg border border-[#c7c4d8] px-4 text-sm font-medium text-[#464555] hover:bg-[#f3f3f7]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={reportSubmitting}
+                  className="h-10 cursor-pointer rounded-lg bg-[#ba1a1a] px-5 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-60"
+                >
+                  {reportSubmitting ? "Submitting..." : "Submit Report"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Create / Edit Discussion Modal */}
       {modalOpen && (

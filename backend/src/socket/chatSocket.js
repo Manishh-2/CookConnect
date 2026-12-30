@@ -2,6 +2,7 @@ import { Server } from "socket.io";
 import { COOKIE_NAME, verifyToken } from "../utils/token.js";
 import { findById } from "../models/userModel.js";
 import {
+  clearChatIfInactive,
   createChatMessage,
   findMessageById,
   findRecentMessages,
@@ -20,13 +21,30 @@ function parseCookies(header = "") {
   return cookies;
 }
 
+const CHAT_COOLDOWN_MS = 5000;
+const CHAT_INACTIVITY_MINUTES = 60;
+const INACTIVITY_CHECK_INTERVAL_MS = 60 * 1000;
+
 export function initChatSocket(httpServer) {
+  const lastSentByUser = new Map();
   const io = new Server(httpServer, {
     cors: {
       origin: process.env.CLIENT_URL || "http://localhost:5173",
       credentials: true,
     },
   });
+
+  // Auto-clear chat history if the room has been inactive for 1 hour
+  setInterval(async () => {
+    try {
+      const cleared = await clearChatIfInactive(CHAT_INACTIVITY_MINUTES);
+      if (cleared) {
+        io.emit("chat:history", []);
+      }
+    } catch (err) {
+      console.error("Chat inactivity cleanup error:", err.message);
+    }
+  }, INACTIVITY_CHECK_INTERVAL_MS).unref();
 
   // Authenticate every socket connection via the existing HTTP-only JWT cookie
   io.use(async (socket, next) => {
@@ -57,6 +75,7 @@ export function initChatSocket(httpServer) {
     broadcastOnlineCount();
 
     try {
+      await clearChatIfInactive(CHAT_INACTIVITY_MINUTES);
       const history = await findRecentMessages(50);
       socket.emit("chat:history", history);
     } catch (err) {
@@ -76,15 +95,35 @@ export function initChatSocket(httpServer) {
           return;
         }
 
+        const now = Date.now();
+        const lastSent = lastSentByUser.get(user.id) || 0;
+        const elapsed = now - lastSent;
+        if (elapsed < CHAT_COOLDOWN_MS) {
+          const remainingSec = Math.ceil((CHAT_COOLDOWN_MS - elapsed) / 1000);
+          ack?.({
+            ok: false,
+            error: `Slow mode is on — wait ${remainingSec}s before sending again.`,
+            retryAfterMs: CHAT_COOLDOWN_MS - elapsed,
+          });
+          return;
+        }
+
+        const freshUser = (await findById(user.id)) || user;
         const saved = await createChatMessage({
-          userId: user.id,
-          authorName: user.full_name || "CookConnect Chef",
-          authorRole: user.role || "user",
+          userId: freshUser.id,
+          authorName: freshUser.full_name || "CookConnect Chef",
+          authorRole: freshUser.role || "user",
           text,
         });
 
-        io.emit("chat:message", saved);
-        ack?.({ ok: true, message: saved });
+        lastSentByUser.set(user.id, now);
+        const enriched = {
+          ...saved,
+          avatar_path: freshUser.avatar_path || null,
+        };
+
+        io.emit("chat:message", enriched);
+        ack?.({ ok: true, message: enriched, cooldownMs: CHAT_COOLDOWN_MS });
       } catch (err) {
         console.error("chat:send error:", err.message);
         ack?.({ ok: false, error: "Could not send message" });

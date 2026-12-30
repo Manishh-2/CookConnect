@@ -16,8 +16,16 @@ export async function createChatTable() {
 export async function findRecentMessages(limit = 50) {
   const result = await pool.query(
     `SELECT * FROM (
-       SELECT * FROM chat_messages
-       ORDER BY created_at DESC, id DESC
+       SELECT m.id,
+              m.user_id,
+              m.author_name,
+              m.author_role,
+              m.text,
+              m.created_at,
+              u.avatar_path
+       FROM chat_messages m
+       LEFT JOIN users u ON u.id = m.user_id
+       ORDER BY m.created_at DESC, m.id DESC
        LIMIT $1
      ) recent
      ORDER BY created_at ASC, id ASC`,
@@ -54,4 +62,19 @@ export async function removeChatMessage(id) {
     [id],
   );
   return result.rows[0];
+}
+
+export async function clearChatIfInactive(minutes = 60) {
+  const latest = await pool.query(
+    "SELECT MAX(created_at) AS last_at FROM chat_messages",
+  );
+  const lastAt = latest.rows[0]?.last_at;
+  if (!lastAt) return false;
+
+  const inactiveMs = Date.now() - new Date(lastAt).getTime();
+  if (inactiveMs >= minutes * 60 * 1000) {
+    await pool.query("DELETE FROM chat_messages");
+    return true;
+  }
+  return false;
 }
