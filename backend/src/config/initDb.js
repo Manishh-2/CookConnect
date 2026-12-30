@@ -6,6 +6,7 @@ import {
   createCommunityTables,
   seedCommunityPosts,
 } from "../models/communityModel.js";
+import { createChatTable } from "../models/chatModel.js";
 import { seedAdmin } from "./seedAdmin.js";
 
 export async function initDb() {
@@ -17,5 +18,6 @@ export async function initDb() {
   await seedRecipes();
   await createCommunityTables();
   await seedCommunityPosts();
+  await createChatTable();
   await seedAdmin();
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Alert from "../components/ui/Alert";
 import CookingExperiences from "../components/community/CookingExperiences";
@@ -12,6 +12,7 @@ import {
   getCommunityPosts,
   updateCommunityPost,
 } from "../api/community";
+import { createChatSocket } from "../api/socket";
 import { uploadUrl } from "../utils/urls";
 
 const TOPICS = [
@@ -27,44 +28,28 @@ const TOPICS = [
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
-const INITIAL_CHAT = [
-  {
-    id: 1,
-    initials: "SJ",
-    author: "Sarah Jenkins",
-    badge: null,
-    time: "12:41 PM",
-    text: "Anyone know if I can substitute oat milk for dairy milk in pancake batter?",
-    isOwn: false,
-  },
-  {
-    id: 2,
-    initials: "CL",
-    author: "Leo Martin",
-    badge: "Chef Leo",
-    time: "12:43 PM",
-    text: "Yes! It works great, 1:1 ratio. Might make them slightly sweeter and golden.",
-    isOwn: false,
-  },
-  {
-    id: 3,
-    initials: "AR",
-    author: "Alex Rivera",
-    badge: null,
-    time: "12:45 PM",
-    text: "Just made the air fryer French toast from the recipes page, turned out super crispy!",
-    isOwn: false,
-  },
-  {
-    id: 4,
-    initials: "MM",
-    author: "Manish Maharjan",
-    badge: "You",
-    time: "12:48 PM",
-    text: "Awesome to hear! Pro tip: let the brioche sit in the custard for at least 45 seconds per side.",
-    isOwn: true,
-  },
-];
+function formatChatTime(dateString) {
+  if (!dateString) return "";
+  return new Date(dateString).toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function normalizeChatMessage(row, currentUserId) {
+  const author = row.author_name || "CookConnect Chef";
+  const isOwn = Boolean(currentUserId && row.user_id === currentUserId);
+  return {
+    id: row.id,
+    userId: row.user_id ?? null,
+    initials: getInitials(author),
+    author,
+    badge: row.author_role === "admin" ? "Admin" : null,
+    time: formatChatTime(row.created_at),
+    text: row.text,
+    isOwn,
+  };
+}
 
 function getInitials(name = "Chef") {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -144,14 +129,82 @@ export default function Community() {
   const [postPreview, setPostPreview] = useState("");
   const [submittingPost, setSubmittingPost] = useState(false);
 
-  // Replies & Chat
+  // Replies & Live Socket.IO Chat
   const [activePostId, setActivePostId] = useState(null);
   const [replyText, setReplyText] = useState("");
   const [replyBusy, setReplyBusy] = useState(false);
-  const [messages, setMessages] = useState(INITIAL_CHAT);
+  const [messages, setMessages] = useState([]);
   const [chatInput, setChatInput] = useState("");
+  const [chatStatus, setChatStatus] = useState("connecting");
+  const [chatError, setChatError] = useState("");
+  const [onlineCount, setOnlineCount] = useState(0);
+  const [typingUsers, setTypingUsers] = useState([]);
+  const socketRef = useRef(null);
+  const typingTimerRef = useRef(null);
+  const chatEndRef = useRef(null);
 
   const debouncedSearch = useDebounce(search, 250);
+
+  useEffect(() => {
+    const socket = createChatSocket();
+    socketRef.current = socket;
+
+    socket.on("connect", () => {
+      setChatStatus("connected");
+      setChatError("");
+    });
+
+    socket.on("disconnect", () => {
+      setChatStatus("disconnected");
+    });
+
+    socket.on("connect_error", (err) => {
+      setChatStatus("error");
+      setChatError(err.message || "Could not connect to live chat.");
+    });
+
+    socket.on("chat:history", (rows) => {
+      if (!Array.isArray(rows)) return;
+      setMessages(rows.map((row) => normalizeChatMessage(row, user?.id)));
+    });
+
+    socket.on("chat:message", (row) => {
+      setMessages((prev) => {
+        if (prev.some((m) => m.id === row.id)) return prev;
+        return [...prev, normalizeChatMessage(row, user?.id)];
+      });
+    });
+
+    socket.on("chat:deleted", ({ id }) => {
+      setMessages((prev) => prev.filter((m) => m.id !== id));
+    });
+
+    socket.on("chat:onlineCount", (count) => {
+      setOnlineCount(Number(count) || 0);
+    });
+
+    socket.on("chat:typing", ({ userId, name, typing }) => {
+      if (userId === user?.id) return;
+      setTypingUsers((prev) => {
+        const without = prev.filter((u) => u.userId !== userId);
+        return typing ? [...without, { userId, name }] : without;
+      });
+    });
+
+    socket.connect();
+
+    return () => {
+      clearTimeout(typingTimerRef.current);
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (activeTab === "chat") {
+      chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, activeTab]);
 
   useEffect(() => {
     return () => {
@@ -347,27 +400,46 @@ export default function Community() {
     }
   }
 
+  function handleChatInputChange(e) {
+    const val = e.target.value;
+    setChatInput(val);
+    const socket = socketRef.current;
+    if (!socket?.connected) return;
+    socket.emit("chat:typing", { typing: Boolean(val.trim()) });
+    clearTimeout(typingTimerRef.current);
+    typingTimerRef.current = setTimeout(() => {
+      socket.emit("chat:typing", { typing: false });
+    }, 1500);
+  }
+
   function handleSendChat(e) {
     e.preventDefault();
-    if (!chatInput.trim()) return;
-    const author = user?.full_name || "CookConnect Chef";
-    const now = new Date().toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
+    const text = chatInput.trim();
+    if (!text) return;
+    const socket = socketRef.current;
+    if (!socket?.connected) {
+      setChatError("Not connected to live chat. Please wait a moment.");
+      return;
+    }
+    setChatError("");
+    socket.emit("chat:typing", { typing: false });
+    socket.emit("chat:send", { text }, (res) => {
+      if (res && !res.ok) {
+        setChatError(res.error || "Could not send message.");
+        return;
+      }
+      setChatInput("");
     });
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
-        initials: getInitials(author),
-        author,
-        badge: "You",
-        time: now,
-        text: chatInput.trim(),
-        isOwn: true,
-      },
-    ]);
-    setChatInput("");
+  }
+
+  function handleDeleteChatMessage(id) {
+    const socket = socketRef.current;
+    if (!socket?.connected) return;
+    socket.emit("chat:delete", { id }, (res) => {
+      if (res && !res.ok) {
+        setChatError(res.error || "Could not delete message.");
+      }
+    });
   }
 
   return (
@@ -637,16 +709,32 @@ export default function Community() {
                 </h2>
               </div>
 
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c7c4d8] bg-[#f9f9fd] px-3 py-1 text-xs font-medium text-[#464555]">
-                <span>Public Channel</span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#c7c4d8] bg-[#f9f9fd] px-3 py-1 text-xs font-medium text-[#464555]">
                 <span
-                  className="material-icons text-[14px] text-brand-700"
+                  className={`size-2 rounded-full ${
+                    chatStatus === "connected"
+                      ? "bg-[#10b981]"
+                      : chatStatus === "error"
+                        ? "bg-[#ba1a1a]"
+                        : "bg-amber-500"
+                  }`}
                   aria-hidden="true"
-                >
-                  lock_open
+                />
+                <span>
+                  {chatStatus === "connected"
+                    ? `Live • ${onlineCount} online`
+                    : chatStatus === "error"
+                      ? "Reconnecting..."
+                      : "Connecting..."}
                 </span>
               </span>
             </div>
+
+            {chatError && (
+              <div className="px-5 pt-2">
+                <Alert>{chatError}</Alert>
+              </div>
+            )}
 
             <div className="flex items-center gap-2 border-y border-[#e2e2e6] bg-[#f3f3f7] px-5 py-3 text-xs text-[#464555]">
               <span
@@ -656,62 +744,107 @@ export default function Community() {
                 campaign
               </span>
               <p>
-                <strong className="text-[#1a1c1f]">Note:</strong> Messages are
-                visible to members of the CookConnect community. Keep
-                discussions friendly, respectful, and focused on cooking!
+                <strong className="text-[#1a1c1f]">Note:</strong> Real-time
+                messages are saved and visible to members of the CookConnect
+                community. Keep discussions friendly and focused on cooking!
               </p>
             </div>
 
-            <div className="flex max-h-[520px] flex-col gap-5 overflow-y-auto p-5 sm:p-6">
-              {messages.map((msg) =>
-                msg.isOwn ? (
-                  <div
-                    key={msg.id}
-                    className="flex items-start justify-end gap-3"
+            <div className="flex max-h-[520px] min-h-[280px] flex-col gap-5 overflow-y-auto p-5 sm:p-6">
+              {messages.length === 0 ? (
+                <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
+                  <span
+                    className="material-icons text-[32px] text-[#777587]"
+                    aria-hidden="true"
                   >
-                    <div className="flex max-w-xl flex-col items-end gap-1.5">
-                      <div className="flex items-center gap-2 text-xs">
-                        <span className="text-[#777587]">{msg.time}</span>
-                        <span className="rounded bg-brand-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                          You
-                        </span>
-                        <span className="font-display font-semibold text-[#1a1c1f]">
-                          {msg.author}
-                        </span>
-                      </div>
-                      <div className="rounded-xl bg-brand-600 px-4 py-3 text-sm leading-relaxed text-white">
-                        {msg.text}
-                      </div>
-                    </div>
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
-                      {msg.initials}
-                    </span>
-                  </div>
-                ) : (
-                  <div key={msg.id} className="flex items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#e8e8ec] text-xs font-bold text-[#464555]">
-                      {msg.initials}
-                    </span>
-                    <div className="flex max-w-xl flex-col gap-1.5">
-                      <div className="flex items-center gap-2 text-xs">
-                        <span className="font-display font-semibold text-[#1a1c1f]">
-                          {msg.author}
-                        </span>
-                        {msg.badge && (
-                          <span className="rounded bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-700">
-                            {msg.badge}
+                    chat_bubble_outline
+                  </span>
+                  <p className="mt-2 font-display text-sm font-semibold text-[#1a1c1f]">
+                    No messages yet
+                  </p>
+                  <p className="mt-1 text-xs text-[#777587]">
+                    Say hello or ask a quick cooking question to start the live
+                    chat!
+                  </p>
+                </div>
+              ) : (
+                messages.map((msg) => {
+                  const canDelete = isAdmin || msg.isOwn;
+                  return msg.isOwn ? (
+                    <div
+                      key={msg.id}
+                      className="flex items-start justify-end gap-3"
+                    >
+                      <div className="flex max-w-xl flex-col items-end gap-1.5">
+                        <div className="flex items-center gap-2 text-xs">
+                          {canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteChatMessage(msg.id)}
+                              className="cursor-pointer text-[11px] font-medium text-[#ba1a1a] hover:underline"
+                            >
+                              Delete
+                            </button>
+                          )}
+                          <span className="text-[#777587]">{msg.time}</span>
+                          <span className="rounded bg-brand-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                            You
                           </span>
-                        )}
-                        <span className="text-[#777587]">{msg.time}</span>
+                          <span className="font-display font-semibold text-[#1a1c1f]">
+                            {msg.author}
+                          </span>
+                        </div>
+                        <div className="rounded-xl bg-brand-600 px-4 py-3 text-sm leading-relaxed text-white">
+                          {msg.text}
+                        </div>
                       </div>
-                      <div className="rounded-xl border border-[#e2e2e6] bg-white px-4 py-3 text-sm leading-relaxed text-[#1a1c1f]">
-                        {msg.text}
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
+                        {msg.initials}
+                      </span>
+                    </div>
+                  ) : (
+                    <div key={msg.id} className="flex items-start gap-3">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#e8e8ec] text-xs font-bold text-[#464555]">
+                        {msg.initials}
+                      </span>
+                      <div className="flex max-w-xl flex-col gap-1.5">
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="font-display font-semibold text-[#1a1c1f]">
+                            {msg.author}
+                          </span>
+                          {msg.badge && (
+                            <span className="rounded bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-700">
+                              {msg.badge}
+                            </span>
+                          )}
+                          <span className="text-[#777587]">{msg.time}</span>
+                          {canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteChatMessage(msg.id)}
+                              className="cursor-pointer text-[11px] font-medium text-[#ba1a1a] hover:underline"
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                        <div className="rounded-xl border border-[#e2e2e6] bg-white px-4 py-3 text-sm leading-relaxed text-[#1a1c1f]">
+                          {msg.text}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ),
+                  );
+                })
               )}
+              <div ref={chatEndRef} />
             </div>
+
+            {typingUsers.length > 0 && (
+              <p className="px-5 pb-2 text-xs font-medium text-[#777587]">
+                {typingUsers.map((u) => u.name).join(", ")}{" "}
+                {typingUsers.length === 1 ? "is" : "are"} typing...
+              </p>
+            )}
 
             <form
               onSubmit={handleSendChat}
@@ -721,13 +854,15 @@ export default function Community() {
                 <input
                   type="text"
                   value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
+                  onChange={handleChatInputChange}
+                  maxLength={500}
                   placeholder="Type a message to the community... (Press Enter to send)"
                   className="h-11 min-w-0 flex-1 rounded-lg border border-[#c7c4d8] bg-white px-4 text-base text-[#1a1c1f] outline-none placeholder:text-[#8c8d8f] focus:border-brand-600 focus:ring-2 focus:ring-brand-100 sm:text-sm"
                 />
                 <button
                   type="submit"
-                  className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
+                  disabled={chatStatus !== "connected" || !chatInput.trim()}
+                  className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <span>Send</span>
                   <span

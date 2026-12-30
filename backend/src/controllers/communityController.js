@@ -5,6 +5,7 @@ import {
 } from "../utils/validator.js";
 import { removeUpload } from "../utils/files.js";
 import * as Community from "../models/communityModel.js";
+import { findRecentMessages } from "../models/chatModel.js";
 
 function parseId(value, label = "id") {
   const id = Number(value);
@@ -162,4 +163,9 @@ export async function deleteReply(req, res) {
 
   await Community.removeReply(replyId);
   res.json({ message: "Reply removed" });
+}
+
+export async function getChatHistory(req, res) {
+  const messages = await findRecentMessages(50);
+  res.json(messages);
 }

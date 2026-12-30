@@ -1,4 +1,5 @@
 import "dotenv/config";
+import http from "node:http";
 import path from "node:path";
 import express from "express";
 import cors from "cors";
@@ -9,6 +10,7 @@ import { notFound } from "./src/middleware/notFound.js";
 import { errorHandler } from "./src/middleware/errorHandler.js";
 import { initDb } from "./src/config/initDb.js";
 import { requireAuth, requireRole } from "./src/middleware/authMiddleware.js";
+import { initChatSocket } from "./src/socket/chatSocket.js";
 import authRoutes from "./src/routes/authRoutes.js";
 import profileRoutes from "./src/routes/profileRoutes.js";
 import recipeRoutes from "./src/routes/recipeRoutes.js";
@@ -70,7 +72,9 @@ app.use(errorHandler);
 async function start() {
   try {
     await initDb();
-    app.listen(PORT, () => {
+    const httpServer = http.createServer(app);
+    initChatSocket(httpServer);
+    httpServer.listen(PORT, () => {
       console.log(`Server running on http://localhost:${PORT}`);
     });
   } catch (error) {

@@ -7,12 +7,14 @@ import {
   deletePost,
   addReply,
   deleteReply,
+  getChatHistory,
 } from "../controllers/communityController.js";
 import { uploadCommunityImage } from "../middleware/upload.js";
 import { checkFileSignature } from "../middleware/checkFileSignature.js";
 
 const router = Router();
 
+router.get("/chat", getChatHistory);
 router.get("/", getPosts);
 router.get("/:id", getPostById);
 router.post("/", uploadCommunityImage, checkFileSignature, createPost);
