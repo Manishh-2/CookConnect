@@ -2,6 +2,8 @@ import { ensureDatabase, testConnection } from "./db.js";
 import { createUsersTable } from "../models/userModel.js";
 import { createPasswordResetTokensTable } from "../models/passwordResetModel.js";
 import { createRecipesTable, seedRecipes } from "../models/recipeModel.js";
+import { createReviewsTable } from "../models/reviewModel.js";
+import { createExperiencesTable } from "../models/experienceModel.js";
 import {
   createCategoriesTable,
   seedCategories,
@@ -23,6 +25,8 @@ export async function initDb() {
   await seedCategories();
   await createRecipesTable();
   await seedRecipes();
+  await createReviewsTable();
+  await createExperiencesTable();
   await createCommunityTables();
   await seedCommunityPosts();
   await createChatTable();

@@ -16,6 +16,7 @@ import profileRoutes from "./src/routes/profileRoutes.js";
 import recipeRoutes from "./src/routes/recipeRoutes.js";
 import categoryRoutes from "./src/routes/categoryRoutes.js";
 import communityRoutes from "./src/routes/communityRoutes.js";
+import experienceRoutes from "./src/routes/experienceRoutes.js";
 import moderationRoutes from "./src/routes/moderationRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
 
@@ -43,6 +44,10 @@ app.use(
   "/uploads/community",
   express.static(path.join(UPLOAD_ROOT, "community"), { maxAge: "7d" }),
 );
+app.use(
+  "/uploads/experiences",
+  express.static(path.join(UPLOAD_ROOT, "experiences"), { maxAge: "7d" }),
+);
 
 app.get("/", (req, res) => {
   res.send("CookConnect backend is running");
@@ -60,6 +65,7 @@ app.use("/api/profile", requireAuth, profileRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/recipes", requireAuth, recipeRoutes);
 app.use("/api/community", requireAuth, communityRoutes);
+app.use("/api/experiences", requireAuth, experienceRoutes);
 app.use("/api/moderation", requireAuth, moderationRoutes);
 app.use("/api/admin", requireAuth, requireRole("admin"), adminRoutes);
 

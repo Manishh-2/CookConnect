@@ -1,9 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Alert from "../components/ui/Alert";
+import Avatar from "../components/ui/Avatar";
 import Button from "../components/ui/Button";
 import { useAuth } from "../hooks/useAuth";
-import { getRecipeById, getRecipes } from "../api/recipes";
+import {
+  addRecipeReview,
+  deleteRecipeReview,
+  getRecipeById,
+  getRecipeReviews,
+  getRecipes,
+} from "../api/recipes";
 import { uploadUrl } from "../utils/urls";
 
 const DEFAULT_INGREDIENTS = [
@@ -43,25 +50,6 @@ const DEFAULT_STEPS = [
   },
 ];
 
-const INITIAL_REVIEWS = [
-  {
-    id: 1,
-    initials: "AR",
-    author: "Ananya Roy",
-    timeAgo: "3 days ago",
-    rating: 5,
-    text: "Made this in a single electric skillet on a busy night. Substituted coconut milk for heavy cream and it came out wonderfully creamy!",
-  },
-  {
-    id: 2,
-    initials: "MV",
-    author: "Marcus Vance",
-    timeAgo: "5 days ago",
-    rating: 5,
-    text: "Added a half can of rinsed chickpeas during the last 3 minutes of simmer for extra protein. Very hearty and great for weekly meal prepping.",
-  },
-];
-
 function formatQty(baseQty, servings) {
   const scaled = (baseQty * servings) / 2;
   return Number.isInteger(scaled) ? String(scaled) : scaled.toFixed(1);
@@ -98,20 +86,23 @@ export default function RecipeDetail() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedIngredients, setCopiedIngredients] = useState(false);
 
-  const [reviews, setReviews] = useState(INITIAL_REVIEWS);
+  const [reviews, setReviews] = useState([]);
   const [newRating, setNewRating] = useState(5);
   const [reviewText, setReviewText] = useState("");
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewError, setReviewError] = useState("");
 
   useEffect(() => {
     let ignore = false;
-    Promise.all([getRecipeById(id), getRecipes()])
-      .then(([recipeData, allRecipes]) => {
+    Promise.all([getRecipeById(id), getRecipes(), getRecipeReviews(id)])
+      .then(([recipeData, allRecipes, reviewsData]) => {
         if (ignore) return;
         setRecipe(recipeData);
         const others = (Array.isArray(allRecipes) ? allRecipes : [])
           .filter((item) => String(item.id) !== String(id))
           .slice(0, 3);
         setRelated(others);
+        setReviews(Array.isArray(reviewsData) ? reviewsData : []);
         setError("");
       })
       .catch((err) => {
@@ -157,23 +148,34 @@ export default function RecipeDetail() {
     }
   }
 
-  function handlePostReview(e) {
+  async function handlePostReview(e) {
     e.preventDefault();
     if (!reviewText.trim()) return;
-    const author = user?.full_name || "Community Cook";
-    setReviews((prev) => [
-      {
-        id: Date.now(),
-        initials: getInitials(author),
-        author,
-        timeAgo: "Just now",
+    setReviewError("");
+    setReviewSubmitting(true);
+    try {
+      const created = await addRecipeReview(id, {
         rating: newRating,
         text: reviewText.trim(),
-      },
-      ...prev,
-    ]);
-    setReviewText("");
-    setNewRating(5);
+      });
+      setReviews((prev) => [created, ...prev]);
+      setReviewText("");
+      setNewRating(5);
+    } catch (err) {
+      setReviewError(err.message || "Could not post review.");
+    } finally {
+      setReviewSubmitting(false);
+    }
+  }
+
+  async function handleDeleteReview(reviewId) {
+    setReviewError("");
+    try {
+      await deleteRecipeReview(id, reviewId);
+      setReviews((prev) => prev.filter((item) => item.id !== reviewId));
+    } catch (err) {
+      setReviewError(err.message || "Could not delete review.");
+    }
   }
 
   if (loading) {
@@ -656,41 +658,75 @@ export default function RecipeDetail() {
               placeholder="Share your experience (e.g. cooking tips, ingredient tweaks, leftovers advice)..."
               className="w-full rounded-lg border border-[#c7c4d8] bg-white p-3 text-base text-[#1a1c1f] outline-none placeholder:text-[#8c8d8f] focus:border-brand-600 focus:ring-2 focus:ring-brand-100 sm:text-sm"
             />
+            {reviewError && <Alert>{reviewError}</Alert>}
             <div className="flex justify-end">
-              <Button type="submit" className="min-h-10 px-5 text-xs">
-                Post Review
+              <Button
+                type="submit"
+                disabled={reviewSubmitting}
+                className="min-h-10 px-5 text-xs"
+              >
+                {reviewSubmitting ? "Posting..." : "Post Review"}
               </Button>
             </div>
           </form>
 
           {/* Review List */}
           <div className="flex flex-col gap-3">
-            {reviews.map((review) => (
-              <article
-                key={review.id}
-                className="flex flex-col gap-2 rounded-xl border border-[#e5e5ea] bg-white p-4"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
-                      {review.initials}
-                    </span>
-                    <div>
-                      <p className="font-display text-sm font-semibold text-[#1a1c1f]">
-                        {review.author}
-                      </p>
-                      <p className="text-xs text-[#8a8d93]">{review.timeAgo}</p>
+            {reviews.length === 0 ? (
+              <p className="rounded-xl border border-[#e5e5ea] bg-[#f9f9fd] p-6 text-center text-sm text-[#777587]">
+                No reviews yet. Be the first home cook to share how this recipe
+                turned out!
+              </p>
+            ) : (
+              reviews.map((review) => {
+                const author = review.author_name || "Community Cook";
+                const canDelete =
+                  isAdmin || (user?.id && review.user_id === user.id);
+                return (
+                  <article
+                    key={review.id}
+                    className="flex flex-col gap-2 rounded-xl border border-[#e5e5ea] bg-white p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <Avatar
+                          user={{
+                            full_name: author,
+                            avatar_path: review.avatar_path,
+                          }}
+                          size="sm"
+                        />
+                        <div>
+                          <p className="font-display text-sm font-semibold text-[#1a1c1f]">
+                            {author}
+                          </p>
+                          <p className="text-xs text-[#8a8d93]">
+                            {formatLongDate(review.created_at)}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm text-[#f59e0b]">
+                          {"★".repeat(review.rating)}
+                        </span>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteReview(review.id)}
+                            className="cursor-pointer text-xs font-medium text-[#ba1a1a] hover:underline"
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <span className="text-sm text-[#f59e0b]">
-                    {"★".repeat(review.rating)}
-                  </span>
-                </div>
-                <p className="text-sm leading-relaxed text-[#464555]">
-                  {review.text}
-                </p>
-              </article>
-            ))}
+                    <p className="text-sm leading-relaxed text-[#464555]">
+                      {review.text}
+                    </p>
+                  </article>
+                );
+              })
+            )}
           </div>
         </section>
 

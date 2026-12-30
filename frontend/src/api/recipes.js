@@ -23,3 +23,24 @@ export function updateRecipe(id, data) {
 export function deleteRecipe(id) {
   return api(`/recipes/${id}`, { method: "DELETE" });
 }
+
+export function getRecipeReviews(id) {
+  return api(`/recipes/${id}/reviews`);
+}
+
+export function getMyReviews() {
+  return api("/recipes/reviews/mine");
+}
+
+export function addRecipeReview(id, payload) {
+  return api(`/recipes/${id}/reviews`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteRecipeReview(recipeId, reviewId) {
+  return api(`/recipes/${recipeId}/reviews/${reviewId}`, {
+    method: "DELETE",
+  });
+}

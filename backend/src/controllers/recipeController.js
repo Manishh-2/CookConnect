@@ -2,6 +2,7 @@ import { AppError } from "../utils/AppError.js";
 import { validateRecipe } from "../utils/validator.js";
 import { removeUpload } from "../utils/files.js";
 import * as Recipe from "../models/recipeModel.js";
+import * as Review from "../models/reviewModel.js";
 
 const DEFAULT_CATEGORY_IMAGES = {
   Breakfast: "/images/recipe-acai.png",
@@ -181,4 +182,66 @@ export async function deleteRecipe(req, res) {
   const recipe = await Recipe.remove(id);
   await cleanupUploadedRecipeImage(existing.image_url);
   res.json({ message: "Recipe deleted", recipe });
+}
+
+export async function getRecipeReviews(req, res) {
+  const recipeId = parseId(req.params.id);
+  const reviews = await Review.findReviewsByRecipeId(recipeId);
+  res.json(reviews);
+}
+
+export async function getMyReviews(req, res) {
+  const reviews = await Review.findReviewsByUserId(req.user.id);
+  res.json(reviews);
+}
+
+export async function addRecipeReview(req, res) {
+  const recipeId = parseId(req.params.id);
+  const recipe = await Recipe.findById(recipeId);
+  if (!recipe) {
+    throw new AppError("Recipe not found", 404);
+  }
+
+  const rating = Number(req.body?.rating);
+  const text = String(req.body?.text || "").trim();
+
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw new AppError("Rating must be between 1 and 5", 400);
+  }
+  if (text.length < 3 || text.length > 1000) {
+    throw new AppError("Review must be between 3 and 1000 characters", 400);
+  }
+
+  const created = await Review.createReview({
+    recipeId,
+    userId: req.user?.id ?? null,
+    authorName: req.user?.full_name || "Community Cook",
+    rating,
+    text,
+  });
+
+  res.status(201).json({
+    ...created,
+    avatar_path: req.user?.avatar_path || null,
+  });
+}
+
+export async function deleteRecipeReview(req, res) {
+  const recipeId = parseId(req.params.id);
+  const reviewId = parseId(req.params.reviewId);
+
+  const review = await Review.findReviewById(reviewId);
+  if (!review || review.recipe_id !== recipeId) {
+    throw new AppError("Review not found", 404);
+  }
+
+  const allowed =
+    req.user.role === "admin" ||
+    (review.user_id && review.user_id === req.user.id);
+  if (!allowed) {
+    throw new AppError("You can only delete your own reviews", 403);
+  }
+
+  await Review.removeReview(reviewId);
+  res.json({ message: "Review removed" });
 }

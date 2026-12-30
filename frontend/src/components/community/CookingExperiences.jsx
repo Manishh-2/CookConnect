@@ -1,94 +1,41 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Alert from "../ui/Alert";
 import Avatar from "../ui/Avatar";
 import { useAuth } from "../../hooks/useAuth";
 import { useDebounce } from "../../hooks/useDebounce";
 import { getRecipes } from "../../api/recipes";
+import {
+  createExperience,
+  deleteExperience,
+  getExperiences,
+  likeExperience,
+  updateExperience,
+} from "../../api/experiences";
+import { uploadUrl } from "../../utils/urls";
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
-
-const INITIAL_EXPERIENCES = [
-  {
-    id: 1,
-    userId: null,
-    authorName: "Ananya Roy",
-    recipeId: 1,
-    recipeTitle: "Creamy Garlic Herb Pasta",
-    rating: 5,
-    difficultyFeel: "Spot On",
-    createdAt: "2 hours ago",
-    notes:
-      "Made this in a single electric skillet on a busy weeknight. Swapped half the butter for extra olive oil and tossed in baby spinach right at the end—super creamy and came together in 18 minutes!",
-    tweak: "Added 1 handful of baby spinach & extra lemon zest",
-    imageUrl: "/images/profile-spaghetti.png",
-    likes: 18,
-    liked: false,
-  },
-  {
-    id: 2,
-    userId: null,
-    authorName: "Marcus Vance",
-    recipeId: 2,
-    recipeTitle: "Berry Acai Smoothie Bowl",
-    rating: 5,
-    difficultyFeel: "Super Easy",
-    createdAt: "Yesterday",
-    notes:
-      "Used frozen mixed berries + half a frozen banana with oat milk so my compact blender could handle it smoothly. Topped with toasted oats and chia seeds—kept me full all morning.",
-    tweak: "Oat milk instead of almond milk + toasted rolled oats",
-    imageUrl: "/images/recipe-acai.png",
-    likes: 24,
-    liked: false,
-  },
-  {
-    id: 3,
-    userId: null,
-    authorName: "Priya Patel",
-    recipeId: 3,
-    recipeTitle: "Roasted Chickpea Salad",
-    rating: 4,
-    difficultyFeel: "Spot On",
-    createdAt: "3 days ago",
-    notes:
-      "Patted the chickpeas completely dry with a paper towel before air-frying at 190°C for 11 minutes—they came out ridiculously crunchy! Paired with cucumber, cherry tomatoes, and tahini lemon drizzle.",
-    tweak: "Air-fried chickpeas at 190°C instead of oven roasting",
-    imageUrl: "/images/recipe-chickpea.png",
-    likes: 15,
-    liked: false,
-  },
-  {
-    id: 4,
-    userId: null,
-    authorName: "David Kim",
-    recipeId: 4,
-    recipeTitle: "Dark Chocolate Lava Pots",
-    rating: 5,
-    difficultyFeel: "Worth It",
-    createdAt: "5 days ago",
-    notes:
-      "Baked in two small ceramic ramekins and pulled them out right at 10 minutes while the centers still jiggled slightly. Warm molten chocolate center every single time!",
-    tweak: "Pinch of flaky sea salt on top before serving",
-    imageUrl: "/images/recipe-lava-pots.png",
-    likes: 31,
-    liked: false,
-  },
-];
-
 const DIFFICULTY_OPTIONS = ["Super Easy", "Spot On", "Worth It", "Challenging"];
+
+function formatDate(dateString) {
+  if (!dateString) return "Recently";
+  return new Date(dateString).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
 
 export default function CookingExperiences() {
   const { user, isAdmin } = useAuth();
   const fileInputRef = useRef(null);
 
-  const [experiences, setExperiences] = useState(INITIAL_EXPERIENCES);
-  const [recipeOptions, setRecipeOptions] = useState([
-    { id: 1, title: "Creamy Garlic Herb Pasta" },
-    { id: 2, title: "Berry Acai Smoothie Bowl" },
-    { id: 3, title: "Roasted Chickpea Salad" },
-    { id: 4, title: "Dark Chocolate Lava Pots" },
-  ]);
+  const [experiences, setExperiences] = useState([]);
+  const [likedIds, setLikedIds] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [recipeOptions, setRecipeOptions] = useState([]);
 
   const [search, setSearch] = useState("");
   const [recipeFilter, setRecipeFilter] = useState("");
@@ -97,23 +44,35 @@ export default function CookingExperiences() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [selectedRecipeId, setSelectedRecipeId] = useState("1");
+  const [selectedRecipeId, setSelectedRecipeId] = useState("");
   const [rating, setRating] = useState(5);
   const [difficultyFeel, setDifficultyFeel] = useState("Spot On");
   const [notes, setNotes] = useState("");
   const [tweak, setTweak] = useState("");
+  const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState("");
   const [formError, setFormError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const debouncedSearch = useDebounce(search, 200);
+  const debouncedSearch = useDebounce(search, 250);
+
+  useEffect(() => {
+    return () => {
+      if (photoPreview && photoPreview.startsWith("blob:")) {
+        URL.revokeObjectURL(photoPreview);
+      }
+    };
+  }, [photoPreview]);
 
   useEffect(() => {
     let ignore = false;
     getRecipes()
       .then((data) => {
-        if (ignore || !Array.isArray(data) || data.length === 0) return;
+        if (ignore || !Array.isArray(data)) return;
         setRecipeOptions(data.map((r) => ({ id: r.id, title: r.title })));
-        setSelectedRecipeId(String(data[0].id));
+        if (data.length > 0) {
+          setSelectedRecipeId((prev) => prev || String(data[0].id));
+        }
       })
       .catch(() => {});
     return () => {
@@ -121,27 +80,39 @@ export default function CookingExperiences() {
     };
   }, []);
 
-  const filteredExperiences = useMemo(() => {
-    const q = debouncedSearch.trim().toLowerCase();
-    return experiences.filter((item) => {
-      if (recipeFilter && String(item.recipeId) !== recipeFilter) return false;
-      if (!q) return true;
-      return (
-        item.recipeTitle.toLowerCase().includes(q) ||
-        item.authorName.toLowerCase().includes(q) ||
-        item.notes.toLowerCase().includes(q) ||
-        (item.tweak && item.tweak.toLowerCase().includes(q))
-      );
-    });
-  }, [experiences, debouncedSearch, recipeFilter]);
+  useEffect(() => {
+    let ignore = false;
+    getExperiences({
+      recipeId: recipeFilter,
+      search: debouncedSearch.trim(),
+    })
+      .then((data) => {
+        if (ignore) return;
+        setExperiences(Array.isArray(data) ? data : []);
+        setError("");
+      })
+      .catch((err) => {
+        if (!ignore) setError(err.message || "Could not load experiences.");
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [recipeFilter, debouncedSearch]);
 
   function openCreateModal() {
     setEditingId(null);
-    setSelectedRecipeId(String(recipeOptions[0]?.id || 1));
+    setSelectedRecipeId(recipeOptions[0] ? String(recipeOptions[0].id) : "");
     setRating(5);
     setDifficultyFeel("Spot On");
     setNotes("");
     setTweak("");
+    setPhotoFile(null);
+    if (photoPreview && photoPreview.startsWith("blob:")) {
+      URL.revokeObjectURL(photoPreview);
+    }
     setPhotoPreview("");
     setFormError("");
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -150,12 +121,16 @@ export default function CookingExperiences() {
 
   function openEditModal(exp) {
     setEditingId(exp.id);
-    setSelectedRecipeId(String(exp.recipeId));
+    setSelectedRecipeId(exp.recipe_id ? String(exp.recipe_id) : "");
     setRating(exp.rating);
-    setDifficultyFeel(exp.difficultyFeel);
+    setDifficultyFeel(exp.difficulty_feel || "Spot On");
     setNotes(exp.notes);
     setTweak(exp.tweak || "");
-    setPhotoPreview(exp.imageUrl || "");
+    setPhotoFile(null);
+    if (photoPreview && photoPreview.startsWith("blob:")) {
+      URL.revokeObjectURL(photoPreview);
+    }
+    setPhotoPreview(exp.image_url ? uploadUrl(exp.image_url) : "");
     setFormError("");
     if (fileInputRef.current) fileInputRef.current.value = "";
     setModalOpen(true);
@@ -175,92 +150,90 @@ export default function CookingExperiences() {
       return;
     }
     setFormError("");
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setPhotoPreview(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    if (photoPreview && photoPreview.startsWith("blob:")) {
+      URL.revokeObjectURL(photoPreview);
+    }
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
   }
 
-  function handleSave(e) {
+  async function handleSave(e) {
     e.preventDefault();
+    setFormError("");
     if (notes.trim().length < 10) {
-      setFormError("Share at least 10 characters about how your dish turned out.");
+      setFormError(
+        "Share at least 10 characters about how your dish turned out.",
+      );
       return;
     }
 
     const chosenRecipe = recipeOptions.find(
       (r) => String(r.id) === String(selectedRecipeId),
     );
-    const recipeTitle = chosenRecipe?.title || "CookConnect Dish";
-
-    if (editingId) {
-      setExperiences((prev) =>
-        prev.map((item) =>
-          item.id === editingId
-            ? {
-                ...item,
-                recipeId: Number(selectedRecipeId),
-                recipeTitle,
-                rating,
-                difficultyFeel,
-                notes: notes.trim(),
-                tweak: tweak.trim(),
-                imageUrl: photoPreview || item.imageUrl,
-              }
-            : item,
-        ),
-      );
-      setNotice("Updated your cooking experience!");
-    } else {
-      const created = {
-        id: Date.now(),
-        userId: user?.id ?? "me",
-        authorName: user?.full_name || "CookConnect Chef",
-        authorAvatar: user?.avatar_path || "",
-        recipeId: Number(selectedRecipeId),
-        recipeTitle,
-        rating,
-        difficultyFeel,
-        createdAt: "Just now",
-        notes: notes.trim(),
-        tweak: tweak.trim(),
-        imageUrl: photoPreview || "/images/hero-cooking.png",
-        likes: 1,
-        liked: true,
-      };
-      setExperiences((prev) => [created, ...prev]);
-      setNotice(`Shared your "${recipeTitle}" cooking experience!`);
+    const formData = new FormData();
+    if (selectedRecipeId) formData.append("recipeId", selectedRecipeId);
+    if (chosenRecipe?.title) formData.append("recipeTitle", chosenRecipe.title);
+    formData.append("rating", String(rating));
+    formData.append("difficultyFeel", difficultyFeel);
+    formData.append("notes", notes.trim());
+    formData.append("tweak", tweak.trim());
+    if (photoFile) {
+      formData.append("image", photoFile);
     }
 
-    setModalOpen(false);
+    setSubmitting(true);
+    try {
+      if (editingId) {
+        const updated = await updateExperience(editingId, formData);
+        setExperiences((prev) =>
+          prev.map((item) => (item.id === editingId ? updated : item)),
+        );
+        setNotice("Updated your cooking experience!");
+      } else {
+        const created = await createExperience(formData);
+        setExperiences((prev) => [created, ...prev]);
+        setNotice(`Shared your "${created.recipe_title}" cooking experience!`);
+      }
+      setModalOpen(false);
+    } catch (err) {
+      setFormError(err.message || "Could not save cooking experience.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
-  function toggleLike(id) {
-    setExperiences((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              liked: !item.liked,
-              likes: item.liked ? item.likes - 1 : item.likes + 1,
-            }
-          : item,
-      ),
-    );
+  async function toggleLike(id) {
+    const currentlyLiked = Boolean(likedIds[id]);
+    const delta = currentlyLiked ? -1 : 1;
+    setLikedIds((prev) => ({ ...prev, [id]: !currentlyLiked }));
+    try {
+      const updated = await likeExperience(id, delta);
+      setExperiences((prev) =>
+        prev.map((item) =>
+          item.id === id ? { ...item, likes: updated.likes } : item,
+        ),
+      );
+    } catch {
+      setLikedIds((prev) => ({ ...prev, [id]: currentlyLiked }));
+    }
   }
 
-  function handleDelete(exp) {
-    setExperiences((prev) => prev.filter((item) => item.id !== exp.id));
-    setConfirmDeleteId(null);
-    setNotice(`Removed cooking experience for "${exp.recipeTitle}".`);
+  async function handleDelete(exp) {
+    setError("");
+    try {
+      await deleteExperience(exp.id);
+      setExperiences((prev) => prev.filter((item) => item.id !== exp.id));
+      setConfirmDeleteId(null);
+      setNotice(`Removed cooking experience for "${exp.recipe_title}".`);
+    } catch (err) {
+      setError(err.message || "Could not delete cooking experience.");
+    }
   }
 
   return (
     <div className="flex flex-col gap-6">
       <Alert type="success">{notice}</Alert>
+      <Alert>{error}</Alert>
 
       {/* Toolbar */}
       <section className="flex flex-col gap-3 rounded-xl border border-[#c7c4d8] bg-[#faf9f6] p-4 lg:flex-row lg:items-center lg:justify-between">
@@ -309,22 +282,26 @@ export default function CookingExperiences() {
       </section>
 
       {/* Experiences Grid */}
-      {filteredExperiences.length === 0 ? (
+      {loading ? (
+        <div className="rounded-xl border border-[#e3e1eb] bg-[#faf9f6] p-10 text-center text-sm text-[#464555]">
+          Loading cooking experiences...
+        </div>
+      ) : experiences.length === 0 ? (
         <div className="rounded-xl border border-[#e3e1eb] bg-[#faf9f6] p-10 text-center">
           <p className="font-display text-lg font-semibold text-[#1a1c1f]">
-            No cooking experiences found
+            No cooking experiences shared yet
           </p>
           <p className="mt-1 text-sm text-[#464555]">
-            Try clearing your filter or upload a photo of a dish you cooked!
+            Cook a recipe from CookConnect and upload a photo of how your dish
+            turned out!
           </p>
         </div>
       ) : (
         <section className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          {filteredExperiences.map((exp) => {
+          {experiences.map((exp) => {
             const canManage =
-              isAdmin ||
-              (exp.userId !== null &&
-                (exp.userId === user?.id || exp.userId === "me"));
+              isAdmin || (user?.id && exp.user_id === user.id);
+            const liked = Boolean(likedIds[exp.id]);
 
             return (
               <article
@@ -333,14 +310,14 @@ export default function CookingExperiences() {
               >
                 <div className="relative h-52 w-full overflow-hidden bg-[#f3f2ee]">
                   <img
-                    src={exp.imageUrl}
-                    alt={`${exp.recipeTitle} cooked by ${exp.authorName}`}
+                    src={uploadUrl(exp.image_url)}
+                    alt={`${exp.recipe_title} cooked by ${exp.author_name}`}
                     loading="lazy"
                     decoding="async"
                     className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
                   />
                   <span className="absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-[#1a1c1f] shadow-xs">
-                    {exp.difficultyFeel}
+                    {exp.difficulty_feel}
                   </span>
                   <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-[#974400] shadow-xs">
                     <span
@@ -358,25 +335,33 @@ export default function CookingExperiences() {
                     <div className="flex items-center gap-2.5">
                       <Avatar
                         user={{
-                          full_name: exp.authorName,
-                          avatar_path: exp.authorAvatar,
+                          full_name: exp.author_name,
+                          avatar_path: exp.author_avatar,
                         }}
                         size="sm"
                       />
                       <div className="min-w-0">
                         <p className="truncate font-display text-sm font-semibold text-[#1a1c1f]">
-                          {exp.authorName}
+                          {exp.author_name}
                         </p>
-                        <p className="text-xs text-[#777587]">{exp.createdAt}</p>
+                        <p className="text-xs text-[#777587]">
+                          {formatDate(exp.created_at)}
+                        </p>
                       </div>
                     </div>
 
-                    <Link
-                      to={`/recipes/${exp.recipeId}`}
-                      className="font-display text-lg font-bold leading-snug text-[#1a1c1f] transition-colors hover:text-brand-600"
-                    >
-                      {exp.recipeTitle}
-                    </Link>
+                    {exp.recipe_id ? (
+                      <Link
+                        to={`/recipes/${exp.recipe_id}`}
+                        className="font-display text-lg font-bold leading-snug text-[#1a1c1f] transition-colors hover:text-brand-600"
+                      >
+                        {exp.recipe_title}
+                      </Link>
+                    ) : (
+                      <h3 className="font-display text-lg font-bold leading-snug text-[#1a1c1f]">
+                        {exp.recipe_title}
+                      </h3>
+                    )}
 
                     <p className="text-sm leading-relaxed text-[#464555]">
                       {exp.notes}
@@ -397,7 +382,7 @@ export default function CookingExperiences() {
                       type="button"
                       onClick={() => toggleLike(exp.id)}
                       className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 font-semibold transition-colors ${
-                        exp.liked
+                        liked
                           ? "bg-[#f0efff] text-brand-700"
                           : "bg-[#f3f3f7] text-[#464555] hover:text-brand-700"
                       }`}
@@ -406,9 +391,9 @@ export default function CookingExperiences() {
                         className="material-icons text-[16px]"
                         aria-hidden="true"
                       >
-                        {exp.liked ? "favorite" : "favorite_border"}
+                        {liked ? "favorite" : "favorite_border"}
                       </span>
-                      <span>{exp.likes}</span>
+                      <span>{exp.likes || 0}</span>
                     </button>
 
                     <div className="flex items-center gap-2">
@@ -449,12 +434,14 @@ export default function CookingExperiences() {
                           </>
                         ))}
 
-                      <Link
-                        to={`/recipes/${exp.recipeId}`}
-                        className="font-semibold text-brand-700 hover:underline"
-                      >
-                        Recipe &rarr;
-                      </Link>
+                      {exp.recipe_id && (
+                        <Link
+                          to={`/recipes/${exp.recipe_id}`}
+                          className="font-semibold text-brand-700 hover:underline"
+                        >
+                          Recipe &rarr;
+                        </Link>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -637,9 +624,14 @@ export default function CookingExperiences() {
                 </button>
                 <button
                   type="submit"
-                  className="h-10 cursor-pointer rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700"
+                  disabled={submitting}
+                  className="h-10 cursor-pointer rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
                 >
-                  {editingId ? "Save Changes" : "Post Experience"}
+                  {submitting
+                    ? "Saving..."
+                    : editingId
+                      ? "Save Changes"
+                      : "Post Experience"}
                 </button>
               </div>
             </form>

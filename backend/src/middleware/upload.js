@@ -56,3 +56,10 @@ export const uploadCommunityImage = createUploader({
   maxSize: 5 * 1024 * 1024,
   field: "image",
 });
+
+export const uploadExperienceImage = createUploader({
+  folder: "experiences",
+  types: IMAGE_TYPES,
+  maxSize: 5 * 1024 * 1024,
+  field: "image",
+});
