@@ -23,10 +23,22 @@ const adminNavLinks = [
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const menuRef = useRef(null);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, isAdmin, logout } = useAuth();
+
+  function handleSearchSubmit(event) {
+    event.preventDefault();
+    const trimmed = searchQuery.trim();
+    setMobileOpen(false);
+    if (trimmed) {
+      navigate(`/recipes?search=${encodeURIComponent(trimmed)}`);
+    } else {
+      navigate("/recipes");
+    }
+  }
 
   useEffect(() => {
     function handleOutsideClick(event) {
@@ -69,7 +81,7 @@ export default function Navbar() {
         {/* Center Navigation (adapts by isAdmin) */}
         <nav
           aria-label={isAdmin ? "Admin navigation" : "Main navigation"}
-          className="hidden items-center gap-7 md:flex"
+          className="hidden items-center gap-6 md:flex lg:gap-7"
         >
           {activeLinks.map((link) => {
             const active = isLinkActive(link);
@@ -100,15 +112,38 @@ export default function Navbar() {
           })}
 
           {!isAdmin && (
-            <Link
-              to="/recipes"
-              className="flex items-center gap-1.5 py-1 text-[15px] font-medium text-[#464555] transition-colors hover:text-brand-600"
+            <form
+              onSubmit={handleSearchSubmit}
+              role="search"
+              className="relative flex w-52 items-center lg:w-64 xl:w-72"
             >
-              <span className="material-icons text-[18px]" aria-hidden="true">
+              <span
+                className="material-icons pointer-events-none absolute left-3 text-[18px] text-[#777587]"
+                aria-hidden="true"
+              >
                 search
               </span>
-              <span>Search</span>
-            </Link>
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search recipes or ingredients..."
+                aria-label="Search recipes or ingredients"
+                className="h-10 w-full rounded-full border border-[#dddce8] bg-[#f8f8fb] pr-9 pl-9 text-sm text-[#1a1c1f] transition-colors outline-none placeholder:text-[#777587] focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-100"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 flex size-6 cursor-pointer items-center justify-center rounded-full text-[#777587] hover:bg-[#ededf1] hover:text-[#1a1c1f]"
+                >
+                  <span className="material-icons text-[16px]" aria-hidden="true">
+                    close
+                  </span>
+                </button>
+              )}
+            </form>
           )}
         </nav>
 
@@ -245,6 +280,28 @@ export default function Navbar() {
       {mobileOpen && (
         <div className="border-t border-[#eeedf3] bg-white md:hidden">
           <div className="flex flex-col gap-1 px-4 py-3">
+            {!isAdmin && (
+              <form
+                onSubmit={handleSearchSubmit}
+                role="search"
+                className="relative mb-2 flex items-center"
+              >
+                <span
+                  className="material-icons pointer-events-none absolute left-3 text-[18px] text-[#777587]"
+                  aria-hidden="true"
+                >
+                  search
+                </span>
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search recipes or ingredients..."
+                  aria-label="Search recipes or ingredients"
+                  className="h-11 w-full rounded-lg border border-[#dddce8] bg-[#f8f8fb] pr-4 pl-10 text-base text-[#1a1c1f] outline-none placeholder:text-[#777587] focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-100"
+                />
+              </form>
+            )}
             {activeLinks.map((link) => (
               <Link
                 key={link.to}

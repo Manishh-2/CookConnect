@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import Alert from "../components/ui/Alert";
 import RecipeCard from "../components/recipes/RecipeCard";
 import RecipeForm from "../components/recipes/RecipeForm";
@@ -29,16 +29,33 @@ function parseSearchTerms(raw = "") {
 
 export default function Recipes() {
   const { user, isAdmin } = useAuth();
+  const [searchParams] = useSearchParams();
+  const urlSearch = searchParams.get("search") || "";
+  const urlCategory = searchParams.get("category") || "";
+  const [prevUrlSearch, setPrevUrlSearch] = useState(urlSearch);
+  const [prevUrlCategory, setPrevUrlCategory] = useState(urlCategory);
+
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("");
+  const [search, setSearch] = useState(urlSearch);
+  const [category, setCategory] = useState(urlCategory);
   const [timeFilter, setTimeFilter] = useState("any");
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState(null);
   const debouncedSearch = useDebounce(search, 250);
+
+  if (urlSearch !== prevUrlSearch) {
+    setPrevUrlSearch(urlSearch);
+    setSearch(urlSearch);
+    setPage(1);
+  }
+  if (urlCategory !== prevUrlCategory) {
+    setPrevUrlCategory(urlCategory);
+    setCategory(urlCategory);
+    setPage(1);
+  }
 
   const searchTerms = useMemo(
     () => parseSearchTerms(debouncedSearch),
