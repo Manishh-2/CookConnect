@@ -14,6 +14,7 @@ import { initChatSocket } from "./src/socket/chatSocket.js";
 import authRoutes from "./src/routes/authRoutes.js";
 import profileRoutes from "./src/routes/profileRoutes.js";
 import recipeRoutes from "./src/routes/recipeRoutes.js";
+import categoryRoutes from "./src/routes/categoryRoutes.js";
 import communityRoutes from "./src/routes/communityRoutes.js";
 import moderationRoutes from "./src/routes/moderationRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
@@ -56,6 +57,7 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/profile", requireAuth, profileRoutes);
+app.use("/api/categories", categoryRoutes);
 app.use("/api/recipes", requireAuth, recipeRoutes);
 app.use("/api/community", requireAuth, communityRoutes);
 app.use("/api/moderation", requireAuth, moderationRoutes);

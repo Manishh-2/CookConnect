@@ -1,55 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import Alert from "../components/ui/Alert";
 import { useDebounce } from "../hooks/useDebounce";
-import { getRecipes } from "../api/recipes";
-
-const INITIAL_CATEGORIES = [
-  {
-    id: 1,
-    name: "Breakfast",
-    slug: "breakfast",
-    subtitle: "Quick mornings",
-    description:
-      "Fast energizers, smoothie bowls, egg dishes, and everyday morning staples.",
-    iconUrl: "/icons/breakfast.svg",
-  },
-  {
-    id: 2,
-    name: "Lunch",
-    slug: "lunch",
-    subtitle: "Midday fuel",
-    description:
-      "Fresh grain bowls, wraps, salads, and packable midday meals under 20 minutes.",
-    iconUrl: "/icons/lunch.svg",
-  },
-  {
-    id: 3,
-    name: "Dinner",
-    slug: "dinner",
-    subtitle: "Comfort meals",
-    description:
-      "Hearty one-pan pastas, stir-fries, curries, and weeknight home classics.",
-    iconUrl: "/icons/dinner.svg",
-  },
-  {
-    id: 4,
-    name: "Snacks",
-    slug: "snacks",
-    subtitle: "Study bites",
-    description:
-      "Crunchy air-fryer bites, quick dips, and late-night fuel with minimal cleanup.",
-    iconUrl: "/icons/snacks.svg",
-  },
-  {
-    id: 5,
-    name: "Desserts",
-    slug: "desserts",
-    subtitle: "Sweet treats",
-    description:
-      "Mug cakes, molten lava pots, no-bake treats, and easy weekend bakes.",
-    iconUrl: "/icons/desserts.svg",
-  },
-];
+import {
+  createCategory,
+  deleteCategory,
+  getCategories,
+  updateCategory,
+} from "../api/categories";
 
 const ICON_CHOICES = [
   { label: "Breakfast Pan", value: "/icons/breakfast.svg" },
@@ -59,14 +16,6 @@ const ICON_CHOICES = [
   { label: "Dessert Slice", value: "/icons/desserts.svg" },
 ];
 
-function slugify(text = "") {
-  return text
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
-
 const EMPTY_FORM = {
   name: "",
   subtitle: "",
@@ -75,8 +24,9 @@ const EMPTY_FORM = {
 };
 
 export default function AdminCategories() {
-  const [categories, setCategories] = useState(INITIAL_CATEGORIES);
-  const [recipeCounts, setRecipeCounts] = useState({});
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
@@ -85,22 +35,24 @@ export default function AdminCategories() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const debouncedSearch = useDebounce(search, 200);
 
   useEffect(() => {
     let ignore = false;
-    getRecipes()
+    getCategories()
       .then((data) => {
-        if (ignore || !Array.isArray(data)) return;
-        const counts = {};
-        for (const recipe of data) {
-          const key = (recipe.category || "").trim().toLowerCase();
-          counts[key] = (counts[key] || 0) + 1;
-        }
-        setRecipeCounts(counts);
+        if (ignore) return;
+        setCategories(Array.isArray(data) ? data : []);
+        setError("");
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (!ignore) setError(err.message || "Could not load categories.");
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
     return () => {
       ignore = true;
     };
@@ -111,9 +63,9 @@ export default function AdminCategories() {
     return categories.filter((cat) => {
       if (!q) return true;
       return (
-        cat.name.toLowerCase().includes(q) ||
-        cat.subtitle.toLowerCase().includes(q) ||
-        cat.description.toLowerCase().includes(q)
+        (cat.name || "").toLowerCase().includes(q) ||
+        (cat.subtitle || "").toLowerCase().includes(q) ||
+        (cat.description || "").toLowerCase().includes(q)
       );
     });
   }, [categories, debouncedSearch]);
@@ -129,76 +81,72 @@ export default function AdminCategories() {
     setEditingId(cat.id);
     setForm({
       name: cat.name,
-      subtitle: cat.subtitle,
-      description: cat.description,
-      iconUrl: cat.iconUrl,
+      subtitle: cat.subtitle || "",
+      description: cat.description || "",
+      iconUrl: cat.icon_url || "/icons/dinner.svg",
     });
     setFormError("");
     setModalOpen(true);
   }
 
-  function handleSave(e) {
+  async function handleSave(e) {
     e.preventDefault();
+    setFormError("");
     const trimmedName = form.name.trim();
     if (trimmedName.length < 2) {
       setFormError("Category name must be at least 2 characters.");
       return;
     }
 
-    const duplicate = categories.some(
-      (cat) =>
-        cat.id !== editingId &&
-        cat.name.toLowerCase() === trimmedName.toLowerCase(),
-    );
-    if (duplicate) {
-      setFormError(`Category "${trimmedName}" already exists.`);
-      return;
-    }
-
-    if (editingId) {
-      setCategories((prev) =>
-        prev.map((cat) =>
-          cat.id === editingId
-            ? {
-                ...cat,
-                name: trimmedName,
-                slug: slugify(trimmedName),
-                subtitle: form.subtitle.trim() || "Curated dishes",
-                description:
-                  form.description.trim() ||
-                  "Community recipes grouped under this category.",
-                iconUrl: form.iconUrl,
-              }
-            : cat,
-        ),
-      );
-      setNotice(`Updated category "${trimmedName}".`);
-    } else {
-      const created = {
-        id: Date.now(),
+    setSaving(true);
+    try {
+      const payload = {
         name: trimmedName,
-        slug: slugify(trimmedName),
         subtitle: form.subtitle.trim() || "Curated dishes",
         description:
           form.description.trim() ||
           "Community recipes grouped under this category.",
         iconUrl: form.iconUrl,
       };
-      setCategories((prev) => [...prev, created]);
-      setNotice(`Created category "${created.name}".`);
+
+      if (editingId) {
+        const updated = await updateCategory(editingId, payload);
+        setCategories((prev) =>
+          prev.map((cat) =>
+            cat.id === editingId
+              ? { ...updated, recipe_count: cat.recipe_count ?? 0 }
+              : cat,
+          ),
+        );
+        setNotice(`Updated category "${updated.name}".`);
+      } else {
+        const created = await createCategory(payload);
+        setCategories((prev) => [...prev, created]);
+        setNotice(`Created category "${created.name}".`);
+      }
+      setModalOpen(false);
+    } catch (err) {
+      setFormError(err.message || "Could not save category.");
+    } finally {
+      setSaving(false);
     }
-
-    setModalOpen(false);
   }
 
-  function handleDelete(cat) {
-    setCategories((prev) => prev.filter((item) => item.id !== cat.id));
-    setConfirmDeleteId(null);
-    setNotice(`Deleted category "${cat.name}".`);
+  async function handleDelete(cat) {
+    setError("");
+    setNotice("");
+    try {
+      await deleteCategory(cat.id);
+      setCategories((prev) => prev.filter((item) => item.id !== cat.id));
+      setConfirmDeleteId(null);
+      setNotice(`Deleted category "${cat.name}".`);
+    } catch (err) {
+      setError(err.message || "Could not delete category.");
+    }
   }
 
-  const totalTaggedRecipes = Object.values(recipeCounts).reduce(
-    (sum, n) => sum + n,
+  const totalTaggedRecipes = categories.reduce(
+    (sum, cat) => sum + Number(cat.recipe_count || 0),
     0,
   );
 
@@ -230,6 +178,7 @@ export default function AdminCategories() {
         </section>
 
         <Alert type="success">{notice}</Alert>
+        <Alert>{error}</Alert>
 
         {/* Stats Row */}
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -238,7 +187,7 @@ export default function AdminCategories() {
               Total Categories
             </p>
             <p className="mt-1 font-display text-2xl font-bold text-[#1a1c1f]">
-              {categories.length}
+              {loading ? "..." : categories.length}
             </p>
           </div>
           <div className="rounded-xl border border-[#e3e1eb] bg-[#faf9f6] p-5">
@@ -246,7 +195,7 @@ export default function AdminCategories() {
               Total Tagged Recipes
             </p>
             <p className="mt-1 font-display text-2xl font-bold text-brand-700">
-              {totalTaggedRecipes}
+              {loading ? "..." : totalTaggedRecipes}
             </p>
           </div>
         </section>
@@ -292,7 +241,16 @@ export default function AdminCategories() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#ededf1]">
-                {filteredCategories.length === 0 ? (
+                {loading ? (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      className="px-4 py-8 text-center text-sm text-[#464555]"
+                    >
+                      Loading categories...
+                    </td>
+                  </tr>
+                ) : filteredCategories.length === 0 ? (
                   <tr>
                     <td
                       colSpan={4}
@@ -303,7 +261,7 @@ export default function AdminCategories() {
                   </tr>
                 ) : (
                   filteredCategories.map((cat) => {
-                    const count = recipeCounts[cat.name.toLowerCase()] || 0;
+                    const count = Number(cat.recipe_count || 0);
                     return (
                       <tr
                         key={cat.id}
@@ -313,7 +271,7 @@ export default function AdminCategories() {
                           <div className="flex items-center gap-3">
                             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#f3f3f7]">
                               <img
-                                src={cat.iconUrl}
+                                src={cat.icon_url || "/icons/dinner.svg"}
                                 alt=""
                                 width={22}
                                 height={22}
@@ -521,9 +479,14 @@ export default function AdminCategories() {
                 </button>
                 <button
                   type="submit"
-                  className="h-10 cursor-pointer rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700"
+                  disabled={saving}
+                  className="h-10 cursor-pointer rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
                 >
-                  {editingId ? "Save Changes" : "Create Category"}
+                  {saving
+                    ? "Saving..."
+                    : editingId
+                      ? "Save Changes"
+                      : "Create Category"}
                 </button>
               </div>
             </form>
