@@ -5,7 +5,10 @@ import {
 } from "../utils/validator.js";
 import { removeUpload } from "../utils/files.js";
 import * as Community from "../models/communityModel.js";
-import { findRecentMessages } from "../models/chatModel.js";
+import {
+  clearChatIfInactive,
+  findRecentMessages,
+} from "../models/chatModel.js";
 
 function parseId(value, label = "id") {
   const id = Number(value);
@@ -166,6 +169,7 @@ export async function deleteReply(req, res) {
 }
 
 export async function getChatHistory(req, res) {
+  await clearChatIfInactive(60);
   const messages = await findRecentMessages(50);
   res.json(messages);
 }
